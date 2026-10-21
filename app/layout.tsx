@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { profile } from "@/lib/data";
-import LoadingScreen from "@/components/LoadingScreen";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -56,7 +55,6 @@ export default function RootLayout({
           Skip to content
         </a>
 
-        <LoadingScreen />
         {children}
       </body>
     </html>

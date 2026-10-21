@@ -44,6 +44,22 @@ const placeStyleMap = {
 export default function JourneyCardSwap() {
   const [selectedComp, setSelectedComp] = useState<CompetitionItem | null>(null);
   const [activeMobileIndex, setActiveMobileIndex] = useState(0);
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  // Close with Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isZoomed) {
+          setIsZoomed(false);
+        } else if (selectedComp) {
+          setSelectedComp(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isZoomed, selectedComp]);
 
   // Auto-advance mobile carousel gently
   useEffect(() => {
@@ -55,6 +71,7 @@ export default function JourneyCardSwap() {
 
   const handleCardClick = (idx: number) => {
     if (competitions[idx]) {
+      setIsZoomed(false);
       setSelectedComp(competitions[idx]);
     }
   };
@@ -334,22 +351,44 @@ export default function JourneyCardSwap() {
 
               <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
                 {/* Full Certificate Image container with object-contain */}
-                <div className="relative w-full aspect-[4/3] max-h-[48vh] rounded-xl overflow-hidden border border-white/10 bg-black/95 shadow-lg">
+                <div
+                  onClick={() => setIsZoomed(true)}
+                  className="relative w-full aspect-[4/3] max-h-[48vh] rounded-xl overflow-hidden border border-white/10 bg-black/95 shadow-lg group cursor-zoom-in select-none"
+                  title="Click to zoom certificate"
+                >
                   <Image
                     src={selectedComp.image}
                     alt={selectedComp.title}
                     fill
-                    className="object-contain"
+                    className="object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                     priority
                   />
+
+                  {/* Top-right action: In-app zoom */}
+                  <div className="absolute top-2.5 right-2.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsZoomed(true);
+                      }}
+                      className="px-2.5 py-1 text-[11px] font-mono rounded-md bg-black/85 backdrop-blur-sm border border-white/20 text-white hover:text-accent flex items-center gap-1.5 transition-colors shadow-lg cursor-pointer"
+                    >
+                      <Maximize2 size={12} className="text-accent" /> Click to Zoom
+                    </button>
+                  </div>
+
+                  {/* Bottom-right action: Open original file */}
                   <div className="absolute bottom-2.5 right-2.5">
                     <a
                       href={selectedComp.image}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
                       className="px-3 py-1.5 text-[11px] font-mono rounded-md bg-black/85 backdrop-blur-sm border border-white/20 text-white hover:text-accent flex items-center gap-1.5 transition-colors shadow-lg"
+                      title="Opens raw image file in a separate tab"
                     >
-                      <ExternalLink size={12} /> Open Full Size
+                      <ExternalLink size={12} /> Open in New Tab
                     </a>
                   </div>
                 </div>
@@ -389,6 +428,66 @@ export default function JourneyCardSwap() {
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* FULLSCREEN LIGHTBOX ZOOM OVERLAY */}
+      <AnimatePresence>
+        {isZoomed && selectedComp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[70] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-3 sm:p-6"
+            onClick={() => setIsZoomed(false)}
+          >
+            <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+              <a
+                href={selectedComp.image}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="px-3 py-1.5 text-xs font-mono rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 transition-colors border border-white/15"
+              >
+                <ExternalLink size={13} /> Open in New Tab
+              </a>
+              <button
+                type="button"
+                onClick={() => setIsZoomed(false)}
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors border border-white/15 cursor-pointer"
+                aria-label="Close Zoom"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="relative w-full max-w-5xl h-[78vh] flex items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Image
+                src={selectedComp.image}
+                alt={selectedComp.title}
+                fill
+                className="object-contain drop-shadow-2xl"
+                priority
+              />
+            </motion.div>
+
+            <div className="mt-3 text-center pointer-events-none select-none">
+              <p className="font-display font-semibold text-white text-sm sm:text-base">
+                {selectedComp.title}
+              </p>
+              <p className="text-xs font-mono text-neutral-400 mt-0.5">
+                Click anywhere outside or press Esc to close
+              </p>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

@@ -1,107 +1,113 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import HeroVisual from "./HeroVisual";
-import GradientWaves from "./GradientWaves";
-import RotatingText from "./RotatingText";
-import FuzzyText from "./FuzzyText";
+import Landscape from "./landscape";
+import MeshLettering from "./mesh-lettering";
+import ThreeDLetterSwap from "./3d-letter-swap";
 
 export default function Hero() {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const els = rootRef.current?.querySelectorAll<HTMLElement>(".reveal");
-    els?.forEach((el, i) => {
-      setTimeout(() => el.classList.add("in"), 90 * i + 60);
-    });
-  }, []);
-
   return (
-    <section id="top" className="relative pt-12 sm:pt-16 md:pt-28 pb-14 sm:pb-18 md:pb-24 overflow-hidden" ref={rootRef}>
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <GradientWaves
-          horizonColor="#4E050F"
-          waveColor="#C8102E"
-          crestColor="#FFFFFF"
-          speed={0.35}
-          amplitude={2.4}
-          waveScale={0.6}
-          waveRatio={0.9}
-          swell={32}
-          turbulence={18}
-          tilt={1.11}
-          zoom={1.0}
-          height={5.5}
-          fogDepth={16}
-          detail="medium"
-          brightness={1.0}
-          opacity={0.85}
-          mouseInteraction={true}
-          parallaxStrength={0.5}
-          grain={true}
-          grainIntensity={0.05}
-        />
-        <div
-          className="absolute -top-24 sm:-top-32 -left-16 sm:-left-20 w-[300px] sm:w-[450px] lg:w-[500px] h-[300px] sm:h-[450px] lg:h-[500px] rounded-full blur-[100px] sm:blur-[130px] opacity-25 pointer-events-none"
-          style={{ background: "radial-gradient(circle, #C8102E 0%, transparent 70%)" }}
-        />
-        <div
-          className="absolute top-1/4 -right-16 sm:right-0 w-[240px] sm:w-[380px] lg:w-[420px] h-[240px] sm:h-[380px] lg:h-[420px] rounded-full blur-[90px] sm:blur-[120px] opacity-15 pointer-events-none"
-          style={{ background: "radial-gradient(circle, #E21B3C 0%, transparent 70%)" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-[var(--bg)] pointer-events-none" />
-      </div>
+    <section
+      id="top"
+      aria-label="Hero"
+      className="relative h-[100dvh] min-h-[560px] w-full overflow-hidden bg-bg"
+    >
+      <Landscape
+        speed={0.85}
+        altitude={5.5}
+        focal={1.2}
+        pitch={-0.04}
+        elevation={3.2}
+        scale={0.15}
+        detail={1}
+        steps={72}
+        samples={1}
+        distance={42}
+        fogStart={22}
+        rampDistance={35}
+        color="#3D040D"
+        midColor="#080103"
+        farColor="#C8102E"
+        rimColor="#FF4D6D"
+        rimPower={3.8}
+        rimStrength={1.35}
+        ringColor="#E21B3C"
+        ringSpacing={0.5}
+        ringSpeed={2.2}
+        ringWidth={0.04}
+        ringStrength={0.45}
+        gain={1.05}
+        grain={0.04}
+        grainRate={24}
+        vignette={0.25}
+        backgroundColor="#030001"
+        opacity={1}
+        cursorInteraction={true}
+        cursorSteer={0.45}
+        adaptiveQuality={true}
+        targetFps={60}
+        dpr={1.5}
+        className="h-full w-full"
+      >
+        <div className="relative h-full w-full mx-auto pointer-events-none">
+          {/* Main layout: On mobile, stacked column with sun at top; on desktop, image strictly centered, name on left, and title on right */}
+          <div className="relative flex flex-col items-center justify-start pt-14 sm:pt-16 md:pt-0 w-full h-full pointer-events-none">
+            {/* Center: Celestial Sun profile photo (strictly centered in the hero section) */}
+            <div className="pointer-events-auto shrink-0 flex items-center justify-center md:absolute md:left-1/2 md:-translate-x-1/2 md:top-14 lg:top-18 md:z-10">
+              <HeroVisual />
+            </div>
 
-      <div className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 md:px-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 sm:gap-10 lg:gap-14 items-center">
-        <div className="min-w-0 w-full">
-          <h1 className="reveal font-display font-black text-[clamp(2.1rem,6vw,4.25rem)] sm:text-[clamp(2.5rem,5.4vw,4.35rem)] lg:text-[clamp(2.85rem,4.8vw,4.5rem)] leading-[1.06] tracking-tight uppercase text-white flex flex-col gap-2 sm:gap-3 [text-wrap:balance]">
-            <span>EVERY SINGLE</span>
+            {/* Left: 3-line silk Mesh Lettering headline (vertically aligned with the photo, centered between photo and left edge) */}
+            <div className="pointer-events-auto mt-4 sm:mt-6 md:mt-0 w-full md:w-auto md:absolute md:left-0 md:right-[calc(50%+125px)] lg:right-[calc(50%+135px)] md:top-14 lg:top-18 md:h-[245px] lg:h-[260px] md:z-20 flex items-center justify-center">
+              <div className="w-full max-w-[320px] sm:max-w-[350px] md:w-[340px] lg:w-[380px] xl:w-[410px] h-[140px] sm:h-[170px] md:h-full">
+                <MeshLettering
+                  text={"Muhammad\nAbhiraffa\nHamizan"}
+                  colors={["#FFFFFF", "#FF4D6D"]}
+                  fontSize={54}
+                  fontWeight={800}
+                  lineHeight={1.08}
+                  letterSpacing={-0.02}
+                  sheen={1.25}
+                  gloss={0.7}
+                  iridescence={0.6}
+                  wind={1.1}
+                  flow={1.0}
+                  turbulence={0.5}
+                  softness={0.65}
+                  className="w-full h-full"
+                />
+              </div>
+            </div>
 
-            <span className="inline-flex items-baseline gap-x-2.5 sm:gap-x-4">
-              <FuzzyText
-                color="#C8102E"
-                baseIntensity={0.2}
-                hoverIntensity={0.5}
-                enableHover={true}
-                fontSize="inherit"
-                fontWeight={900}
-                fontFamily="inherit"
-              >
-                COMMIT
-              </FuzzyText>
-              <span>IS ABOUT</span>
-            </span>
-
-            <span className="inline-flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-2.5 max-w-full">
-              <span>CONTINUOUS</span>
-              <RotatingText
-                texts={["Growth", "Mastery", "Progress", "Compounding"]}
-                mainClassName="px-3 sm:px-4 md:px-4.5 py-1 sm:py-1.5 bg-[#C8102E] text-white font-black rounded-xl sm:rounded-2xl overflow-hidden justify-center inline-flex align-middle uppercase shadow-[0_0_25px_rgba(200,16,46,0.65)] border border-[#E21B3C]/50"
-                staggerFrom="last"
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                exit={{ y: "-120%" }}
-                staggerDuration={0.025}
-                splitLevelClassName="overflow-hidden pb-0.5"
-                transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                rotationInterval={5000}
-              />
-            </span>
-          </h1>
-
-          <div className="reveal mt-7 sm:mt-9 space-y-2 select-none">
-            <div className="flex items-center gap-3">
-              <p className="font-display font-bold text-base sm:text-lg md:text-xl lg:text-2xl text-white tracking-wider uppercase">
-                Muhammad <span className="text-[#C8102E]">Abhiraffa Hamizan</span>
-              </p>
+            {/* Right: 2-line 3D Letter Swap "Backend Developer" (vertically aligned with the photo and left text, centered between photo and right edge) */}
+            <div className="pointer-events-auto mt-3 sm:mt-4 md:mt-0 w-full md:w-auto md:absolute md:right-0 md:left-[calc(50%+125px)] lg:left-[calc(50%+135px)] md:top-14 lg:top-18 md:h-[245px] lg:h-[260px] md:z-20 flex items-center justify-center">
+              <div className="w-full max-w-[320px] sm:max-w-[350px] md:w-[340px] lg:w-[380px] xl:w-[410px] h-auto md:h-full flex flex-col items-center justify-center text-center px-4">
+                <ThreeDLetterSwap
+                  staggerInterval={0.035}
+                  staggerOrigin="first"
+                  duration={0.65}
+                  blur={true}
+                  blurAmount={4}
+                  autoLoop={true}
+                  delay={1000}
+                  loopDelay={1000}
+                  className="text-center font-display leading-[1.12] tracking-tight cursor-pointer"
+                  frontFaceClassName="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] xl:text-[46px] font-extrabold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]"
+                  backFaceClassName="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] xl:text-[46px] font-extrabold text-[#FF4D6D] drop-shadow-[0_0_20px_rgba(255,77,109,0.85)]"
+                >
+                  {"Backend\nDeveloper"}
+                </ThreeDLetterSwap>
+              </div>
             </div>
           </div>
         </div>
+      </Landscape>
 
-        <div className="shrink-0 w-full max-w-[240px] xs:max-w-[260px] sm:max-w-[275px] justify-self-center lg:justify-self-end mt-4 sm:mt-6 lg:mt-0">
-          <HeroVisual />
-        </div>
-      </div>
+      {/* Seamless bottom blend into the next section */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-b from-transparent to-[var(--bg)]"
+      />
     </section>
   );
 }
