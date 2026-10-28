@@ -44,8 +44,7 @@ export default function Contact2({
 }: Contact2Props) {
   const [agreed, setAgreed] = React.useState(true);
   const [formData, setFormData] = React.useState({
-    firstName: '',
-    lastName: '',
+    name: '',
     email: '',
     company: '',
     message: '',
@@ -65,7 +64,7 @@ export default function Contact2({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.firstName.trim() && !formData.lastName.trim()) {
+    if (!formData.name.trim()) {
       setStatus({ type: 'error', message: 'Please enter your name.' });
       return;
     }
@@ -77,7 +76,7 @@ export default function Contact2({
 
     setStatus({ type: 'submitting', message: 'Preparing your email client…' });
 
-    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+    const fullName = formData.name.trim();
     const subject = encodeURIComponent(
       `Portfolio Inquiry${formData.company ? ` from ${formData.company}` : ''} - ${fullName || 'New Message'}`
     );
@@ -104,25 +103,6 @@ export default function Contact2({
         message: 'Your email client has been opened with your pre-filled message.',
       });
     }, 400);
-  };
-
-  const handleWhatsAppSend = () => {
-    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
-    const lines = [
-      `Halo Muhammad Abhiraffa Hamizan,`,
-      formData.company ? `Saya dari ${formData.company}.` : '',
-      formData.message.trim() || 'Saya ingin berdiskusi mengenai proyek/peluang kolaborasi.',
-      '',
-      `Pengirim: ${fullName || 'Pengunjung Portfolio'}`,
-      formData.email ? `Email: ${formData.email}` : '',
-    ].filter(Boolean);
-
-    const waNumber =
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '6281249872205';
-    const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-      lines.join('\n')
-    )}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -237,29 +217,17 @@ export default function Contact2({
               onSubmit={handleSubmit}
               className="space-y-4 sm:space-y-5"
             >
-              {/* Row 1: First name & Last name */}
-              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                <div>
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    placeholder="First name"
-                    className="w-full border-b border-hairline bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
-                    required
-                  />
-                </div>
-                <div>
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    placeholder="Last name"
-                    className="w-full border-b border-hairline bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
-                  />
-                </div>
+              {/* Row 1: Your name */}
+              <div>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Your name"
+                  className="w-full border-b-2 border-white/30 hover:border-white/60 bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
+                  required
+                />
               </div>
 
               {/* Row 2: Email & Company */}
@@ -271,7 +239,7 @@ export default function Contact2({
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="Your email address"
-                    className="w-full border-b border-hairline bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
+                    className="w-full border-b-2 border-white/30 hover:border-white/60 bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
                     required
                   />
                 </div>
@@ -282,7 +250,7 @@ export default function Contact2({
                     value={formData.company}
                     onChange={handleChange}
                     placeholder="Organization / Company"
-                    className="w-full border-b border-hairline bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
+                    className="w-full border-b-2 border-white/30 hover:border-white/60 bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
                   />
                 </div>
               </div>
@@ -295,7 +263,7 @@ export default function Contact2({
                   onChange={handleChange}
                   placeholder="Type your message, project idea, or inquiry..."
                   rows={2}
-                  className="w-full resize-none border-b border-hairline bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
+                  className="w-full resize-none border-b-2 border-white/30 hover:border-white/60 bg-transparent pb-2.5 text-xs sm:text-sm text-ink placeholder-muted/60 outline-none transition-colors focus:border-accent"
                   required
                 />
               </div>
@@ -309,7 +277,7 @@ export default function Contact2({
                     'flex h-4 w-4 sm:h-[18px] sm:w-[18px] shrink-0 items-center justify-center rounded border transition-colors cursor-pointer touch-manipulation',
                     agreed
                       ? 'border-accent bg-accent text-white'
-                      : 'border-hairline bg-transparent hover:border-neutral-500'
+                      : 'border-white/30 bg-transparent hover:border-neutral-400'
                   )}
                   aria-label="Toggle agreement"
                 >
@@ -331,8 +299,8 @@ export default function Contact2({
                     status.type === 'error'
                       ? 'border-red-500/30 bg-red-500/10 text-red-400'
                       : status.type === 'submitting'
-                      ? 'border-accent/30 bg-accent/10 text-accent-strong animate-pulse'
-                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                        ? 'border-accent/30 bg-accent/10 text-accent-strong animate-pulse'
+                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                   )}
                 >
                   {status.message}
@@ -351,15 +319,6 @@ export default function Contact2({
                 >
                   <Send size={14} />
                   <span>Send Message</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleWhatsAppSend}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-bg-raised/70 px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-muted hover:text-ink hover:border-accent/40 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[42px] touch-manipulation cursor-pointer"
-                >
-                  <MessageCircle size={15} className="text-emerald-400" />
-                  <span>Send via WhatsApp</span>
                 </button>
               </div>
             </motion.form>

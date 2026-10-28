@@ -130,6 +130,8 @@ const GALLERY_ITEMS: PassageGalleryItem[] = [
 ];
 
 export default function About() {
+  const [isNavigating, setIsNavigating] = React.useState(false);
+
   return (
     <section
       id="about"
@@ -174,13 +176,19 @@ export default function About() {
               About Me
             </h2>
 
-            {/* Dedicated Page Button */}
+            {/* Dedicated Page Button (for testing 404 error page) */}
             <Link
               href="/about"
-              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-accent text-white text-xs sm:text-sm font-semibold tracking-wide shadow-xl shadow-accent/30 hover:bg-accent/90 transition-all duration-300 hover:scale-[1.04] active:scale-[0.98] min-h-[44px] touch-manipulation"
+              prefetch={true}
+              onClick={() => setIsNavigating(true)}
+              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-accent text-white text-xs sm:text-sm font-semibold tracking-wide shadow-xl shadow-accent/30 hover:bg-accent/90 transition-all duration-300 hover:scale-[1.04] active:scale-[0.98] min-h-[44px] touch-manipulation cursor-pointer"
             >
-              <span>Discover More About Me</span>
-              <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
+              <span>Discover more about me</span>
+              {isNavigating ? (
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
+              )}
             </Link>
           </motion.div>
         </div>

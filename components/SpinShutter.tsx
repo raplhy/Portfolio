@@ -193,25 +193,26 @@ void main() {
   vec2 tuv = vec2(uv.x + 0.5, 0.5 - uv.y);
   vec2 gx = dFdx(tuv);
   vec2 gy = dFdy(tuv);
-  vec3 color;
+  vec4 tex;
   if (blur < 0.45) {
-    color = textureGrad(uImages, vec3(tuv, float(layer)), gx, gy).rgb;
+    tex = textureGrad(uImages, vec3(tuv, float(layer)), gx, gy);
   } else {
     vec2 reach = blur / (2.0 * halfSize);
     float texels = blur / (2.0 * halfSize.y) * uLayerSize;
     float lod = log2(max(texels * 0.55, 1.0));
-    vec3 c = textureLod(uImages, vec3(tuv, float(layer)), lod).rgb;
-    vec3 sum = c * c * 0.2;
+    vec4 c = textureLod(uImages, vec3(tuv, float(layer)), lod);
+    vec4 sum = c * c * 0.2;
     for (int k = 0; k < 8; k++) {
-      vec3 s = textureLod(uImages, vec3(tuv + DISC[k] * reach * vec2(1.0, -1.0), float(layer)), lod).rgb;
+      vec4 s = textureLod(uImages, vec3(tuv + DISC[k] * reach * vec2(1.0, -1.0), float(layer)), lod);
       sum += s * s * 0.1;
     }
-    color = sqrt(sum);
+    tex = sqrt(sum);
   }
+  vec3 color = tex.rgb;
   color = mix(uPlaceholder, color, uFade[layer]);
   color = mix(color, uBackground, vLook.w);
 
-  vec4 result = vec4(color, 1.0) * coverage * alpha;
+  vec4 result = vec4(color * tex.a, tex.a) * coverage * alpha;
   if (vShape.y > 0.001) {
     float drop = halfSize.y * 0.1 + 2.0;
     float spread = halfSize.y * 0.22 + blur;
@@ -1767,9 +1768,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           instGeom.dispose();
           quad.dispose();
           renderer.dispose();
-          if (!renderer.getContext().isContextLost()) {
-            renderer.forceContextLoss();
-          }
           canvas.remove();
         },
       };

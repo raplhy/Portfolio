@@ -1600,9 +1600,6 @@ export const PassageGallery = React.forwardRef<PassageGalleryHandle, PassageGall
             tunnelMaterial.dispose();
             focusPlaneMaterial.dispose();
             renderer.dispose();
-            if (!renderer.getContext().isContextLost()) {
-              renderer.forceContextLoss();
-            }
             canvas.remove();
           },
         };

@@ -20,32 +20,6 @@ function buildLogo(Icon: IconType, color: string, label: string) {
       height="320"
       viewBox="0 0 260 320"
     >
-      <defs>
-        <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#141416" />
-          <stop offset="100%" stop-color="#050506" />
-        </linearGradient>
-      </defs>
-
-      <!-- Card Base -->
-      <rect
-        width="260"
-        height="320"
-        rx="32"
-        fill="url(#cardGrad)"
-        stroke="#27272a"
-        stroke-width="2"
-      />
-
-      <!-- Subtle glow accent behind icon -->
-      <circle
-        cx="130"
-        cy="125"
-        r="75"
-        fill="${color}"
-        opacity="0.12"
-      />
-
       <!-- Center Icon -->
       <g transform="translate(60, 55)">
         ${icon}
@@ -96,7 +70,8 @@ export default function Skills() {
               items={items}
               aspect={0.8125}
               size={0.4}
-              radius={24}
+              radius={0}
+              shadow={0}
               tilt={14}
               roll={-22}
               distance={3.4}

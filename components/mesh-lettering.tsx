@@ -1115,7 +1115,6 @@ export const MeshLettering = React.forwardRef<MeshLetteringRef, MeshLetteringPro
           geometry.dispose();
           material.dispose();
           renderer.dispose();
-          renderer.forceContextLoss();
           canvas.remove();
         },
         replay: () => {
