@@ -20,12 +20,10 @@ function buildLogo(Icon: IconType, color: string, label: string) {
       height="320"
       viewBox="0 0 260 320"
     >
-      <!-- Center Icon -->
       <g transform="translate(60, 55)">
         ${icon}
       </g>
 
-      <!-- Label -->
       <text
         x="130"
         y="255"

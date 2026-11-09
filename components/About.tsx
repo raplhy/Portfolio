@@ -137,7 +137,6 @@ export default function About() {
       id="about"
       className="relative w-full overflow-hidden bg-black lg:h-screen lg:min-h-[580px] flex items-center justify-center"
     >
-      {/* 3D Visual Tunnel Background */}
       <div className="relative w-full h-[460px] xs:h-[500px] sm:h-[560px] lg:h-full overflow-hidden">
         <PassageGallery
           items={GALLERY_ITEMS}
@@ -162,7 +161,6 @@ export default function About() {
           className="w-full h-full"
         />
 
-        {/* Floating Centered Content Over the 3D Tunnel - Ultra-minimal to keep photos unobstructed */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center px-4 sm:px-6 z-20">
           <motion.div
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -171,12 +169,10 @@ export default function About() {
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             className="pointer-events-auto flex flex-col items-center text-center bg-transparent"
           >
-            {/* Section Heading */}
             <h2 className="font-display font-bold text-3xl xs:text-4xl sm:text-5xl lg:text-[3.25rem] tracking-tight text-white mb-4 sm:mb-5 drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
               About Me
             </h2>
 
-            {/* Dedicated Page Button (for testing 404 error page) */}
             <Link
               href="/about"
               prefetch={true}

@@ -50,14 +50,11 @@ export default function Hero() {
         className="h-full w-full"
       >
         <div className="relative h-full w-full mx-auto pointer-events-none">
-          {/* Main layout: On mobile, stacked column with sun at top; on desktop, image strictly centered, name on left, and title on right */}
           <div className="relative flex flex-col items-center justify-start pt-14 sm:pt-16 md:pt-0 w-full h-full pointer-events-none">
-            {/* Center: Celestial Sun profile photo (strictly centered in the hero section) */}
             <div className="pointer-events-auto shrink-0 flex items-center justify-center md:absolute md:left-1/2 md:-translate-x-1/2 md:top-14 lg:top-18 md:z-10">
               <HeroVisual />
             </div>
 
-            {/* Left: 3-line silk Mesh Lettering headline (vertically aligned with the photo, centered between photo and left edge) */}
             <div className="pointer-events-auto mt-4 sm:mt-6 md:mt-0 w-full md:w-auto md:absolute md:left-0 md:right-[calc(50%+125px)] lg:right-[calc(50%+135px)] md:top-14 lg:top-18 md:h-[245px] lg:h-[260px] md:z-20 flex items-center justify-center">
               <div className="w-full max-w-[320px] sm:max-w-[350px] md:w-[340px] lg:w-[380px] xl:w-[410px] h-[140px] sm:h-[170px] md:h-full">
                 <MeshLettering
@@ -79,7 +76,6 @@ export default function Hero() {
               </div>
             </div>
 
-            {/* Right: 2-line 3D Letter Swap "Backend Developer" (vertically aligned with the photo and left text, centered between photo and right edge) */}
             <div className="pointer-events-auto mt-3 sm:mt-4 md:mt-0 w-full md:w-auto md:absolute md:right-0 md:left-[calc(50%+125px)] lg:left-[calc(50%+135px)] md:top-14 lg:top-18 md:h-[245px] lg:h-[260px] md:z-20 flex items-center justify-center">
               <div className="w-full max-w-[320px] sm:max-w-[350px] md:w-[340px] lg:w-[380px] xl:w-[410px] h-auto md:h-full flex flex-col items-center justify-center text-center px-4">
                 <ThreeDLetterSwap
@@ -103,7 +99,6 @@ export default function Hero() {
         </div>
       </Landscape>
 
-      {/* Seamless bottom blend into the next section */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-b from-transparent to-[var(--bg)]"

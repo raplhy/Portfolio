@@ -31,14 +31,12 @@ export function FourZeroFour3({
       )}
     >
       <div className="max-w-[1400px] mx-auto w-full flex flex-col items-center text-center my-auto">
-        {/* Large blurred numerals */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="relative select-none px-10 sm:px-[120px] md:px-[140px] py-10 sm:py-20 -mt-8 sm:-mt-16 -mb-12 sm:-mb-24"
         >
-          {/* Blurred numeral background */}
           <span
             aria-hidden="true"
             className="absolute inset-0 flex items-center justify-center text-[110px] sm:text-[220px] md:text-[280px] lg:text-[340px] font-bold text-white leading-none tracking-tight font-display"
@@ -53,7 +51,6 @@ export function FourZeroFour3({
             404
           </span>
 
-          {/* Crisp masked numeral foreground */}
           <span
             className="relative flex items-center justify-center text-[110px] sm:text-[220px] md:text-[280px] lg:text-[340px] font-bold text-white leading-none tracking-tight font-display"
             style={{
@@ -67,7 +64,6 @@ export function FourZeroFour3({
           </span>
         </motion.div>
 
-        {/* Heading */}
         <motion.h1
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,7 +73,6 @@ export function FourZeroFour3({
           {title}
         </motion.h1>
 
-        {/* Description */}
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -87,7 +82,6 @@ export function FourZeroFour3({
           {description}
         </motion.p>
 
-        {/* Action button */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

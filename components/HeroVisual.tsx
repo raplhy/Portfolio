@@ -9,7 +9,6 @@ export default function HeroVisual() {
 
   return (
     <div className="reveal relative flex items-center justify-center select-none pointer-events-auto">
-      {/* Outer atmospheric solar bloom illuminating the sky & horizon */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-16 sm:-inset-24 md:-inset-32 rounded-full blur-3xl opacity-80"
@@ -19,7 +18,6 @@ export default function HeroVisual() {
         }}
       />
 
-      {/* Mid solar corona glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-6 sm:-inset-8 rounded-full blur-2xl opacity-85"
@@ -29,19 +27,16 @@ export default function HeroVisual() {
         }}
       />
 
-      {/* Subtle horizontal solar horizon flare */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[180%] sm:w-[220%] h-[2px] bg-gradient-to-r from-transparent via-[#FF4D6D]/55 to-transparent blur-[1px]"
       />
 
-      {/* Outer concentric solar corona ring */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-3 sm:-inset-4 rounded-full border border-[#FF4D6D]/20 shadow-[0_0_55px_rgba(200,16,46,0.45)]"
       />
 
-      {/* Fixed circular Sun profile container with FrameBorder corona */}
       <div
         onClick={() => frameBorderRef.current?.pulse()}
         className="relative aspect-square shrink-0 w-[180px] h-[180px] sm:w-[210px] sm:h-[210px] md:w-[245px] md:h-[245px] lg:w-[260px] lg:h-[260px] rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(200,16,46,0.7),0_0_100px_rgba(226,27,60,0.4)] transition-transform duration-300 hover:scale-[1.03] cursor-pointer"
@@ -55,7 +50,6 @@ export default function HeroVisual() {
             sizes="(max-width: 640px) 180px, (max-width: 1024px) 245px, 260px"
             className="object-cover object-center rounded-full"
           />
-          {/* Inner solar rim luminescence */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_28px_rgba(255,77,109,0.5),inset_0_0_12px_rgba(200,16,46,0.65)]"

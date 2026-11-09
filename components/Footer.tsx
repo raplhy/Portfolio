@@ -74,7 +74,6 @@ export default function Footer() {
           </h1>
         </a>
 
-        {/* Interactive Social Media Dock */}
         <div className="mt-8 mb-4 flex justify-center overflow-visible max-w-full px-2">
           <Dock
             items={dockSocialItems}
