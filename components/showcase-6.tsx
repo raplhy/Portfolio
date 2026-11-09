@@ -60,7 +60,6 @@ export function Showcase6({
       )}
     >
       <div className="max-w-content mx-auto px-4 sm:px-6 md:px-7 max-w-full w-full my-auto flex flex-col items-center justify-center">
-        {/* Center-aligned Section Heading */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -77,7 +76,6 @@ export function Showcase6({
           </h2>
         </motion.div>
 
-        {/* Tilted Polaroid Scrapbook Card(s) */}
         <div
           className={cn(
             "w-full flex items-center justify-center",
@@ -100,7 +98,6 @@ export function Showcase6({
               )}
             >
               <div className="rounded-2xl bg-neutral-900 border border-neutral-800 p-3 sm:p-3.5 shadow-[0_16px_36px_-16px_rgba(0,0,0,0.6)] group-hover:shadow-[0_24px_50px_-20px_rgba(200,16,46,0.35)] group-hover:border-accent/40 transition-all duration-300">
-                {/* Polaroid Photo Frame */}
                 <a
                   href={item.liveUrl || "#"}
                   target={item.liveUrl ? "_blank" : undefined}
@@ -118,7 +115,6 @@ export function Showcase6({
                   )}
                 </a>
 
-                {/* Website & Repository Buttons styled like Contact section */}
                 <div className="flex items-center justify-between pt-3.5 pb-1 px-1.5 text-xs sm:text-sm">
                   {item.liveUrl ? (
                     <a

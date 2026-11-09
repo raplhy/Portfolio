@@ -93,7 +93,6 @@ function DockItem({
 
   const content = (
     <div className="group flex flex-col items-center justify-start gap-1 sm:gap-1.5 focus:outline-none select-none text-center cursor-pointer no-underline">
-      {/* Social icon button */}
       <motion.div
         ref={ref}
         style={{
@@ -105,7 +104,6 @@ function DockItem({
         {icon}
       </motion.div>
 
-      {/* Social media name directly beneath the corresponding logo */}
       <span
         className={`font-mono text-[10px] sm:text-[11px] font-medium text-muted/80 group-hover:text-ink transition-colors leading-tight tracking-tight text-center whitespace-nowrap select-none ${labelClassName}`}
       >

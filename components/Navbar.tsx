@@ -39,7 +39,6 @@ export default function Navbar() {
         }
       }
 
-      // Lock active state for 800ms during smooth scroll to prevent intermediate jitter
       clickLockTimeout.current = setTimeout(() => {
         isClickLocked.current = false;
       }, 800);
@@ -61,21 +60,18 @@ export default function Navbar() {
           const windowHeight = window.innerHeight;
           const docHeight = document.documentElement.scrollHeight;
 
-          // 1. Bottom of page threshold -> Lock to #contact
           if (scrollY + windowHeight >= docHeight - 120) {
             setActive("#contact");
             ticking = false;
             return;
           }
 
-          // 2. Top of page threshold -> Lock to #top
           if (scrollY < 90) {
             setActive("#top");
             ticking = false;
             return;
           }
 
-          // 3. Reverse scan: iterate from bottom-most section upwards
           const reversed = [...navLinks].reverse();
           for (const link of reversed) {
             const el = document.querySelector(link.href);
@@ -107,7 +103,6 @@ export default function Navbar() {
   return (
     <header className="fixed top-0 inset-x-0 z-50 bg-transparent transition-all duration-300">
       <div className="max-w-content mx-auto px-4 sm:px-6 md:px-8 py-4 sm:py-5 flex items-center justify-center">
-        {/* Desktop Nav Links - Clean, centered, transparent */}
         <nav
           aria-label="Main Navigation"
           className="hidden md:flex items-center gap-1 sm:gap-2 lg:gap-4"
@@ -135,7 +130,6 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Mobile Hamburger Button */}
         <div className="flex md:hidden items-center justify-end w-full">
           <button
             type="button"
@@ -145,7 +139,6 @@ export default function Navbar() {
             className="p-2 rounded-lg text-ink hover:text-accent hover:bg-white/5 transition-colors focus:outline-none"
           >
             {isMobileMenuOpen ? (
-              // Close Icon
               <svg
                 className="w-6 h-6"
                 fill="none"
@@ -156,7 +149,6 @@ export default function Navbar() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             ) : (
-              // Hamburger Icon
               <svg
                 className="w-6 h-6"
                 fill="none"
@@ -171,7 +163,6 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Dropdown Menu */}
       {isMobileMenuOpen && (
         <div className="md:hidden px-4 pb-4">
           <div className="rounded-2xl border border-white/10 bg-black/85 backdrop-blur-xl p-4 shadow-2xl flex flex-col gap-2">

@@ -7,7 +7,6 @@ import GyroscopeCursor from "@/components/gyroscope-cursor";
 
 export default function AboutPage() {
   useEffect(() => {
-    // Reset window scroll to top when opening the page
     window.scrollTo(0, 0);
   }, []);
 
