@@ -1,19 +1,12 @@
 import { profile } from "./data";
 
-export type HeroTransitionState =
-  | "assembled"
-  | "dissolving"
-  | "dissolved"
-  | "reassembling";
-
-export interface HeroMenuLink {
+export interface HeroNavLink {
   label: string;
   href: string;
 }
 
 export interface HeroSignatureConfig {
   viewBox: string;
-  pathD: string;
   strokes: readonly string[];
   dots: readonly { cx: number; cy: number; r: number }[];
 }
@@ -24,12 +17,14 @@ export interface HeroConfig {
   logoAlt: string;
   roleLabel: string;
   roleValue: string;
+  roleAffiliation: string;
+  roleAffiliationUrl: string;
   locationLabel: string;
   locationText: string;
   timezone: string;
   clockFormat24h: boolean;
-  menuLabel: string;
-  menuLinks: readonly HeroMenuLink[];
+  navLabel: string;
+  navLinks: readonly HeroNavLink[];
   bioText: string;
   ctaLabel: string;
   ctaHref: string;
@@ -47,44 +42,37 @@ const SIGNATURE_BAR_STROKE =
   "M 437.0 152.0 C 443.1 152.8, 461.1 156.2, 478.0 157.0 C 494.9 157.8, 539.2 157.0, 550.0 157.0";
 
 const SIGNATURE_DOTS = [
-  { cx: 306, cy: 148, r: 2.6 },
-  { cx: 354, cy: 100, r: 2.6 },
-  { cx: 394, cy: 153, r: 2.6 },
+  { cx: 306.4, cy: 149.0, r: 2.9 },
+  { cx: 355.3, cy: 100.9, r: 2.9 },
+  { cx: 396.1, cy: 154.3, r: 2.9 },
 ] as const;
 
 export const HERO_CONFIG: HeroConfig = {
   displayName: profile.name,
   logoSrc: "/assets/logo.png",
-  logoAlt: `${profile.name} monogram logo`,
+  logoAlt: `${profile.name} monogram mark`,
   roleLabel: "Currently:",
-  roleValue: "Intermediate IT Student, SMKS PGRI 3 Malang",
+  roleValue: "IT Student,",
+  roleAffiliation: "SMKS PGRI 3 Malang",
+  roleAffiliationUrl: profile.github,
   locationLabel: "Based in:",
-  locationText: "Malang, Jawa Timur, Indonesia",
-  timezone: "TIMEZONE_ASIA_JAKARTA",
+  locationText: "Malang, Indonesia",
+  timezone: "Asia/Jakarta",
   clockFormat24h: true,
-  menuLabel: "Menu:",
-  menuLinks: [
-    { label: "Discord", href: profile.discord },
-    { label: "Instagram", href: profile.instagram },
-    { label: "LinkedIn", href: profile.linkedin },
+  navLabel: "Navigation:",
+  navLinks: [
+    { label: "Work", href: "#projects" },
+    { label: "About", href: "#about" },
+    { label: "Contact", href: "#contact" },
   ],
   bioText:
     "I am an IT student majoring in Software Engineering, currently learning the fundamentals of programming and exploring web development through hands-on projects. Dedicated to growing my technical knowledge and problem-solving abilities, I focus on building a strong foundation as an aspiring developer.",
   ctaLabel: "Explore my work",
   ctaHref: "#projects",
-  portraitImageSrc: "/hero-portrait.png",
+  portraitImageSrc: "/assets/hero-portrait.png",
   signatureSvg: {
     viewBox: "25 20 550 295",
-    pathD: `${SIGNATURE_MAIN_STROKE} ${SIGNATURE_STRIKE_STROKE} ${SIGNATURE_BAR_STROKE}`,
     strokes: [SIGNATURE_MAIN_STROKE, SIGNATURE_STRIKE_STROKE, SIGNATURE_BAR_STROKE],
     dots: SIGNATURE_DOTS,
   },
 };
-
-const TIMEZONE_ALIASES: Record<string, string> = {
-  TIMEZONE_ASIA_JAKARTA: "Asia/Jakarta",
-};
-
-export function resolveIanaTimezone(tz: string): string {
-  return TIMEZONE_ALIASES[tz] || tz;
-}

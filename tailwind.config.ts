@@ -34,6 +34,7 @@ const config: Config = {
         display: ["var(--font-space-grotesk)", "sans-serif"],
         body: ["var(--font-inter)", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "monospace"],
+        editorial: ["var(--font-editorial)", "Georgia", "serif"],
       },
       maxWidth: {
         content: "1180px",

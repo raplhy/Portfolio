@@ -2,21 +2,33 @@
 
 import { useEffect, useRef } from "react";
 
-interface PixelParticle {
+interface MosaicTile {
   tx: number;
   ty: number;
   sx: number;
   sy: number;
-  x: number;
-  y: number;
-  alpha: number;
+  vx: number;
+  vy: number;
   restAlpha: number;
-  curSize: number;
   baseSize: number;
   color: string;
   delay: number;
   duration: number;
-  rnd: number;
+  twinklePhase: number;
+  twinkleAmp: number;
+  depth: number;
+}
+
+interface AmbientSpeck {
+  x: number;
+  y: number;
+  size: number;
+  alpha: number;
+  phase: number;
+  speed: number;
+  driftX: number;
+  driftY: number;
+  color: string;
 }
 
 interface PixelPortraitCanvasProps {
@@ -25,29 +37,36 @@ interface PixelPortraitCanvasProps {
   className?: string;
 }
 
-const ACCENT_PALETTE = [
+const JEWEL_ACCENTS = [
   "#FFFFFF",
-  "#E5E7EB",
+  "#E2E8F0",
   "#93C5FD",
   "#60A5FA",
-  "#818CF8",
-  "#C084FC",
+  "#A78BFA",
   "#F472B6",
   "#34D399",
   "#FBBF24",
-];
+] as const;
+
+const AMBIENT_COLORS = [
+  "#F5F5F5",
+  "#CBD5E1",
+  "#93C5FD",
+  "#A78BFA",
+  "#737373",
+] as const;
 
 function hash2d(x: number, y: number): number {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return n - Math.floor(n);
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
-
 function easeOutQuart(t: number): number {
   return 1 - Math.pow(1 - t, 4);
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
 }
 
 export default function PixelPortraitCanvas({
@@ -74,57 +93,34 @@ export default function PixelPortraitCanvas({
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const reducedMotion =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let reducedMotion = mq?.matches ?? false;
 
     let disposed = false;
+    let inView = true;
     let rafId = 0;
-    let isAnimating = false;
     let animStartTime = 0;
-    let settleBlend = revealedRef.current ? 1 : 0;
+    let enterProgress = revealedRef.current ? 1 : 0;
 
     let loadedImg: HTMLImageElement | null = null;
-    let particles: PixelParticle[] = [];
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    let silhouetteCanvas: HTMLCanvasElement | null = null;
+    let tiles: MosaicTile[] = [];
+    let specks: AmbientSpeck[] = [];
+    let width = canvas.clientWidth || window.innerWidth;
+    let height = canvas.clientHeight || window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let drawRect = { x: 0, y: 0, w: 0, h: 0 };
 
-    const drawPortraitFrame = (mosaicOpacity: number, photoOpacity: number) => {
-      ctx.clearRect(0, 0, width, height);
+    let scrollProgress = 0;
+    let targetPointerX = 0;
+    let targetPointerY = 0;
+    let pointerX = 0;
+    let pointerY = 0;
 
-      if (mosaicOpacity > 0.004 && particles.length > 0) {
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          const a = p.alpha * mosaicOpacity;
-          if (a <= 0.004 || p.curSize <= 0.1) continue;
-          ctx.globalAlpha = Math.min(0.98, a);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(
-            Math.round(p.x - p.curSize * 0.5),
-            Math.round(p.y - p.curSize * 0.5),
-            p.curSize,
-            p.curSize
-          );
-        }
-      }
-
-      if (photoOpacity > 0.004 && loadedImg && drawRect.w > 0 && drawRect.h > 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, photoOpacity);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(loadedImg, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
-        ctx.restore();
-      }
-
-      ctx.globalAlpha = 1;
-    };
-
-    const samplePortrait = () => {
+    const buildPortraitSamples = () => {
       width = canvas.clientWidth || window.innerWidth;
       height = canvas.clientHeight || window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -135,10 +131,16 @@ export default function PixelPortraitCanvas({
       }
 
       const isMobile = width < 640;
+      const isTablet = width >= 640 && width < 1024;
       const imgAspect = loadedImg.naturalWidth / loadedImg.naturalHeight;
-      const topPad = isMobile ? height * 0.14 : Math.max(92, height * 0.1);
-      const maxH = height - topPad + (isMobile ? -height * 0.24 : 10);
-      const maxW = width * (isMobile ? 0.92 : 0.62);
+
+      const topPad = isMobile ? 60 : isTablet ? 70 : 72;
+      const maxH = isMobile
+        ? height * 0.54
+        : isTablet
+          ? height * 0.72
+          : Math.min(height * 0.86, 820);
+      const maxW = width * (isMobile ? 0.88 : isTablet ? 0.72 : 0.56);
 
       let drawH = maxH;
       let drawW = drawH * imgAspect;
@@ -147,25 +149,21 @@ export default function PixelPortraitCanvas({
         drawH = drawW / imgAspect;
       }
 
-      const startX = (width - drawW) / 2;
-      const startY = Math.max(topPad, height * (isMobile ? 0.43 : 0.51) - drawH * 0.48);
+      const startX = (width - drawW) * 0.5;
+      const startY = Math.max(
+        topPad,
+        isMobile ? height * 0.095 : isTablet ? height * 0.105 : height * 0.085
+      );
       drawRect = { x: startX, y: startY, w: drawW, h: drawH };
 
-      const centerX = startX + drawW / 2;
-      const centerY = startY + drawH * 0.42;
-
-      if (reducedMotion) {
-        particles = [];
-        settleBlend = 1;
-        drawPortraitFrame(0, revealedRef.current ? 1 : 0);
-        return;
-      }
+      const centerX = startX + drawW * 0.5;
+      const centerY = startY + drawH * 0.44;
 
       const cell = isMobile
-        ? Math.max(5, Math.min(7, Math.round(drawH / 76)))
-        : Math.max(4, Math.min(6, Math.round(drawH / 120)));
+        ? Math.max(5, Math.min(6.5, drawH / 92))
+        : Math.max(5, Math.min(6.2, drawH / 132));
       const cols = Math.max(24, Math.floor(drawW / cell));
-      const rows = Math.max(24, Math.floor(drawH / cell));
+      const rows = Math.max(28, Math.floor(drawH / cell));
 
       const off = document.createElement("canvas");
       off.width = cols;
@@ -177,167 +175,326 @@ export default function PixelPortraitCanvas({
       octx.drawImage(loadedImg, 0, 0, cols, rows);
       const { data } = octx.getImageData(0, 0, cols, rows);
 
-      const alreadySettled = hasEnteredRef.current && !isAnimating && settleBlend >= 0.99;
-      const nextParticles: PixelParticle[] = [];
+      // Soft dark silhouette mask placed behind bright mosaic tiles so signature sweeps behind head cleanly
+      const silOff = document.createElement("canvas");
+      silOff.width = cols;
+      silOff.height = rows;
+      const sctx = silOff.getContext("2d");
+      if (sctx) {
+        const silImg = sctx.createImageData(cols, rows);
+        for (let i = 0; i < cols * rows; i++) {
+          const rIdx = Math.floor(i / cols);
+          const yn = rIdx / Math.max(1, rows - 1);
+          const srcAlpha = data[i * 4 + 3];
+          const crown = yn < 0.12 ? clamp((yn - 0.045) / 0.075, 0, 1) : 1;
+          const torso = yn > 0.72 ? clamp(1 - (yn - 0.72) / 0.28, 0, 1) : 1;
+          silImg.data[i * 4] = 10;
+          silImg.data[i * 4 + 1] = 10;
+          silImg.data[i * 4 + 2] = 10;
+          silImg.data[i * 4 + 3] = Math.round(srcAlpha * 0.88 * crown * torso);
+        }
+        sctx.putImageData(silImg, 0, 0);
+        silhouetteCanvas = silOff;
+      }
 
+      const nextTiles: MosaicTile[] = [];
       for (let r = 0; r < rows; r++) {
-        const yNorm = r / Math.max(1, rows - 1);
+        const yn = r / Math.max(1, rows - 1);
         for (let c = 0; c < cols; c++) {
+          const xn = c / Math.max(1, cols - 1);
           const idx = (r * cols + c) * 4;
           const cr = data[idx];
           const cg = data[idx + 1];
           const cb = data[idx + 2];
-          const ca = data[idx + 3] / 255;
+          let ca = data[idx + 3] / 255;
           if (ca < 0.08) continue;
+
+          if (yn < 0.12) {
+            ca *= clamp((yn - 0.045) / 0.075, 0, 1);
+            if (ca < 0.06) continue;
+          }
 
           const rawLuma = (0.299 * cr + 0.587 * cg + 0.114 * cb) / 255;
           const rnd = hash2d(c, r);
-          const isHeadRegion = yNorm < 0.68;
-          const faceLift = isHeadRegion ? 1.55 : 0.95;
-          const toned = Math.min(1, Math.pow(rawLuma, 0.72) * faceLift) * ca;
 
-          if (toned < 0.08 && rnd > 0.35) continue;
+          // Radial spotlight focused on face/features + subtle directional chiaroscuro lighting
+          const dx = (xn - 0.53) / 0.34;
+          const dy = (yn - 0.45) / 0.34;
+          const faceSpot = Math.exp(-(dx * dx * 0.85 + dy * dy * 0.62));
+          const sideKey = 0.56 + 0.58 * (1 / (1 + Math.exp(-(xn - 0.44) * 6.0)));
+
+          let liftedLuma = Math.pow(rawLuma, 0.66);
+          if (rawLuma < 0.18) liftedLuma *= 0.55;
+
+          const perimeter = 0.44 + 0.56 * faceSpot;
+          let toned = Math.min(1, liftedLuma * (0.68 + 0.84 * faceSpot) * sideKey * perimeter) * ca;
+
+          if (yn > 0.72) {
+            toned *= Math.max(0.06, 1 - (yn - 0.72) / 0.28);
+          }
+
+          if (toned < 0.05 && rnd > 0.36) continue;
+
+          const baseSize = Math.max(1.3, (cell - 1.35) * (0.24 + 0.76 * Math.pow(toned, 0.72)));
+          const restAlpha = Math.min(0.98, 0.22 + 0.76 * Math.pow(toned, 0.75));
+
+          let color: string;
+          if (toned > 0.38 && rnd < 0.21) {
+            color = JEWEL_ACCENTS[Math.floor(rnd * 1000) % JEWEL_ACCENTS.length];
+          } else {
+            const satKeep = 0.52 + 0.38 * Math.min(1, toned * 1.2);
+            const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+            const brightBoost = 0.52 + 0.9 * toned;
+            const whitePull = Math.max(0, (toned - 0.55) * 0.55);
+            const fr = Math.min(255, Math.round((gray + (cr - gray) * satKeep) * brightBoost * (1 - whitePull) + 250 * whitePull));
+            const fg = Math.min(255, Math.round((gray + (cg - gray) * satKeep) * brightBoost * (1 - whitePull) + 250 * whitePull));
+            const fb = Math.min(255, Math.round((gray + (cb - gray) * satKeep) * brightBoost * (1 - whitePull) + 255 * whitePull));
+            color = `rgb(${fr},${fg},${fb})`;
+          }
 
           const tx = startX + c * cell;
           const ty = startY + r * cell;
-
-          let finalColor: string;
-          if (rnd < 0.18 && toned > 0.2) {
-            finalColor = ACCENT_PALETTE[Math.floor(rnd * 100) % ACCENT_PALETTE.length];
-          } else {
-            const liftMult = isHeadRegion ? 1.48 + rnd * 0.25 : 0.98 + rnd * 0.18;
-            const mr = Math.min(255, Math.round(cr * liftMult + (isHeadRegion ? 18 : 0)));
-            const mg = Math.min(255, Math.round(cg * liftMult + (isHeadRegion ? 16 : 0)));
-            const mb = Math.min(255, Math.round(cb * liftMult + (isHeadRegion ? 14 : 0)));
-            finalColor = `rgb(${mr},${mg},${mb})`;
-          }
-
-          const angle = Math.atan2(ty - centerY, tx - centerX) + (rnd - 0.5) * 2.2;
-          const scatterDist = 90 + rnd * Math.min(width, height) * 0.48;
+          const angle = Math.atan2(ty - centerY, tx - centerX) + (rnd - 0.5) * 2.4;
+          const scatterDist = 110 + rnd * Math.min(width, height) * 0.52;
           const sx = tx + Math.cos(angle) * scatterDist;
-          const sy = ty + Math.sin(angle) * scatterDist * 0.65;
+          const sy = ty + Math.sin(angle) * scatterDist * 0.72;
+          const distNorm = Math.min(1, Math.hypot(tx - centerX, ty - centerY) / (height * 0.48));
 
-          const restAlpha = Math.min(0.95, 0.35 + toned * 0.6);
-          const baseSize = Math.max(1.8, cell * (0.42 + toned * 0.5));
-          const distNorm = Math.min(1, Math.hypot(tx - centerX, ty - centerY) / (height * 0.46));
-
-          nextParticles.push({
+          nextTiles.push({
             tx,
             ty,
             sx,
             sy,
-            x: alreadySettled ? tx : sx,
-            y: alreadySettled ? ty : sy,
-            alpha: alreadySettled ? 0 : 0,
+            vx: Math.cos(angle) * (80 + rnd * 220),
+            vy: Math.sin(angle) * (70 + rnd * 180) - (35 + rnd * 85),
             restAlpha,
-            curSize: alreadySettled ? baseSize : baseSize * 0.45,
             baseSize,
-            color: finalColor,
-            delay: distNorm * 0.18 + rnd * 0.16,
-            duration: 0.72 + rnd * 0.34,
-            rnd,
+            color,
+            delay: distNorm * 0.24 + rnd * 0.22,
+            duration: 0.92 + rnd * 0.48,
+            twinklePhase: rnd * Math.PI * 2,
+            twinkleAmp: rnd < 0.24 ? 0.14 + rnd * 0.2 : 0.04,
+            depth: 0.4 + toned * 0.6,
           });
         }
       }
 
-      particles = nextParticles;
-      if (alreadySettled) {
-        drawPortraitFrame(0, 1);
-      } else {
-        drawPortraitFrame(0, 0);
+      tiles = nextTiles;
+
+      // Sparse floating ambient square dust around the canvas
+      const speckCount = isMobile ? 55 : 115;
+      const nextSpecks: AmbientSpeck[] = [];
+      for (let i = 0; i < speckCount; i++) {
+        const r1 = hash2d(i, 13.7);
+        const r2 = hash2d(i, 71.3);
+        const r3 = hash2d(i, 41.9);
+        nextSpecks.push({
+          x: r1 * width,
+          y: r2 * height,
+          size: 1.1 + r3 * 1.9,
+          alpha: 0.14 + r3 * 0.34,
+          phase: r1 * Math.PI * 2,
+          speed: 0.6 + r2 * 1.1,
+          driftX: (r1 - 0.5) * 14,
+          driftY: (r2 - 0.5) * 12,
+          color: AMBIENT_COLORS[i % AMBIENT_COLORS.length],
+        });
       }
+      specks = nextSpecks;
     };
 
-    const stopLoop = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      isAnimating = false;
-    };
+    const renderFrame = (nowSec: number) => {
+      ctx.clearRect(0, 0, width, height);
 
-    const tick = (now: number) => {
-      if (disposed) return;
+      const elapsed = animStartTime > 0 ? Math.max(0, nowSec - animStartTime) : 0;
+      const scatter = scrollProgress;
+      const scatterEased = scatter * scatter;
 
-      const elapsed = (now - animStartTime) / 1000;
-      const totalMosaicWindow = 1.15;
-      const photoFadeStart = 0.68;
-      const photoFadeDuration = 0.78;
-
-      let particlesDone = true;
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const localT = Math.max(0, Math.min(1, (elapsed - p.delay) / p.duration));
-        const eased = easeOutQuart(localT);
-        p.x = p.sx + (p.tx - p.sx) * eased;
-        p.y = p.sy + (p.ty - p.sy) * eased;
-        p.alpha = p.restAlpha * eased;
-        p.curSize = p.baseSize * (0.45 + 0.55 * eased);
-        if (localT < 1) particlesDone = false;
+      // Ambient background micro-specks
+      const ambientOpacity = revealedRef.current ? clamp(enterProgress * 1.4, 0.25, 1) : 0.25;
+      for (let i = 0; i < specks.length; i++) {
+        const sp = specks[i];
+        const wave = reducedMotion ? 0 : Math.sin(nowSec * sp.speed + sp.phase);
+        const sx = sp.x + (reducedMotion ? 0 : sp.driftX * Math.sin(nowSec * 0.18 + sp.phase) + pointerX * 8);
+        const sy = sp.y + (reducedMotion ? 0 : sp.driftY * Math.cos(nowSec * 0.16 + sp.phase) + pointerY * 6 - scatterEased * 48);
+        const a = sp.alpha * ambientOpacity * (1 - scatter * 0.75) * (0.72 + 0.28 * wave);
+        if (a <= 0.015) continue;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = sp.color;
+        ctx.fillRect(Math.round(sx), Math.round(sy), sp.size, sp.size);
       }
 
-      const blendT = Math.max(
-        0,
-        Math.min(1, (elapsed - photoFadeStart) / photoFadeDuration)
-      );
-      settleBlend = easeOutCubic(blendT);
-      const mosaicVisibility = 1 - settleBlend;
-
-      drawPortraitFrame(mosaicVisibility, settleBlend);
-
-      if (particlesDone && blendT >= 1 && elapsed >= totalMosaicWindow) {
-        settleBlend = 1;
-        drawPortraitFrame(0, 1);
-        stopLoop();
+      if (!revealedRef.current && !reducedMotion) {
+        ctx.globalAlpha = 1;
         return;
       }
 
-      if (isAnimating) {
+      // Soft dark bust silhouette behind bright tiles so SignatureOverlay weaves cleanly behind the head
+      if (silhouetteCanvas && drawRect.w > 0 && drawRect.h > 0) {
+        const silProgress = reducedMotion ? 1 : clamp((elapsed - 0.38) / 0.85, 0, 1);
+        const silAlpha = silProgress * (1 - clamp(scatter * 1.4, 0, 1));
+        if (silAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = silAlpha;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(
+            silhouetteCanvas,
+            drawRect.x + pointerX * 5,
+            drawRect.y + pointerY * 4,
+            drawRect.w,
+            drawRect.h
+          );
+          ctx.restore();
+        }
+      }
+
+      let allSettled = true;
+      for (let i = 0; i < tiles.length; i++) {
+        const t = tiles[i];
+        let progress = 1;
+        if (!reducedMotion) {
+          const local = clamp((elapsed - t.delay) / t.duration, 0, 1);
+          if (local < 1) allSettled = false;
+          progress = easeOutQuart(local);
+        }
+
+        const pxParallax = reducedMotion ? 0 : pointerX * 9 * t.depth;
+        const pyParallax = reducedMotion ? 0 : pointerY * 7 * t.depth;
+
+        const baseX = reducedMotion ? t.tx : t.sx + (t.tx - t.sx) * progress;
+        const baseY = reducedMotion ? t.ty : t.sy + (t.ty - t.sy) * progress;
+
+        const x = baseX + pxParallax + t.vx * scatterEased;
+        const y = baseY + pyParallax + t.vy * scatterEased;
+
+        const twinkle = reducedMotion
+          ? 1
+          : 1 - t.twinkleAmp * (0.5 + 0.5 * Math.sin(nowSec * 2.1 + t.twinklePhase));
+
+        const a = t.restAlpha * progress * twinkle * (1 - scatter * 0.92);
+        if (a <= 0.012) continue;
+
+        const sz = t.baseSize * (reducedMotion ? 1 : 0.42 + 0.58 * progress) * (1 - scatter * 0.22);
+        if (sz <= 0.2) continue;
+
+        ctx.globalAlpha = a;
+        ctx.fillStyle = t.color;
+        ctx.fillRect(Math.round(x - sz * 0.5), Math.round(y - sz * 0.5), sz, sz);
+      }
+
+      enterProgress = allSettled ? 1 : Math.min(1, elapsed / 1.5);
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = (nowMs: number) => {
+      if (disposed || !inView) {
+        rafId = 0;
+        return;
+      }
+
+      pointerX += (targetPointerX - pointerX) * 0.08;
+      pointerY += (targetPointerY - pointerY) * 0.08;
+
+      renderFrame(nowMs / 1000);
+
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const ensureRunning = () => {
+      if (disposed || !inView) return;
+      if (reducedMotion) {
+        renderFrame(performance.now() / 1000);
+        return;
+      }
+      if (!rafId) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const triggerEnter = () => {
-      if (!loadedImg || isAnimating || disposed) return;
-      if (reducedMotion) {
-        settleBlend = 1;
-        drawPortraitFrame(0, 1);
-        return;
-      }
-      settleBlend = 0;
-      animStartTime = performance.now();
-      isAnimating = true;
-      rafId = requestAnimationFrame(tick);
+      if (!loadedImg || disposed) return;
+      animStartTime = performance.now() / 1000;
+      enterProgress = reducedMotion ? 1 : 0;
+      ensureRunning();
     };
 
     startEnterRef.current = triggerEnter;
+
+    const updateScroll = () => {
+      const heroH = Math.max(400, canvas.clientHeight || window.innerHeight);
+      scrollProgress = clamp(window.scrollY / (heroH * 0.72), 0, 1);
+      if (reducedMotion) {
+        renderFrame(performance.now() / 1000);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (reducedMotion) return;
+      targetPointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      targetPointerY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    };
+
+    const onReducedMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      if (reducedMotion && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      ensureRunning();
+    };
 
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
       if (disposed) return;
       loadedImg = img;
-      samplePortrait();
+      buildPortraitSamples();
       if (revealedRef.current) {
         hasEnteredRef.current = true;
-        triggerEnter();
+        animStartTime = performance.now() / 1000;
       }
+      ensureRunning();
     };
     img.src = src;
 
     const resizeObserver = new ResizeObserver(() => {
-      const wasAnimating = isAnimating;
-      samplePortrait();
-      if (!wasAnimating && revealedRef.current && settleBlend >= 0.99) {
-        drawPortraitFrame(0, 1);
-      }
+      buildPortraitSamples();
+      ensureRunning();
     });
     resizeObserver.observe(canvas);
 
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        inView = visible;
+        if (visible) {
+          ensureRunning();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.02 }
+    );
+    intersectionObserver.observe(canvas);
+
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    mq?.addEventListener("change", onReducedMotionChange);
+    updateScroll();
+
     return () => {
       disposed = true;
-      stopLoop();
+      if (rafId) cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("pointermove", onPointerMove);
+      mq?.removeEventListener("change", onReducedMotionChange);
     };
   }, [src]);
 

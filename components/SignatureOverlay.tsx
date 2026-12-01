@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { HeroSignatureConfig } from "@/lib/hero.config";
 
 interface SignatureOverlayProps {
   config: HeroSignatureConfig;
   revealed: boolean;
+  delayMs?: number;
   className?: string;
 }
 
@@ -16,14 +17,17 @@ function easeInOutCubic(t: number): number {
 export default function SignatureOverlay({
   config,
   revealed,
+  delayMs = 500,
   className = "",
 }: SignatureOverlayProps) {
+  const filterId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
   const dotRefs = useRef<(SVGCircleElement | null)[]>([]);
   const nibRef = useRef<SVGCircleElement | null>(null);
   const hasDrawnRef = useRef(false);
   const rafRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const paths = pathRefs.current;
@@ -43,7 +47,7 @@ export default function SignatureOverlay({
           el.style.strokeDashoffset = "0";
         });
         dotRefs.current.forEach((dot) => {
-          if (dot) dot.style.opacity = "1";
+          if (dot) dot.style.opacity = `${clamped}`;
         });
         if (nibRef.current) nibRef.current.style.opacity = "0";
         return;
@@ -77,10 +81,10 @@ export default function SignatureOverlay({
       });
 
       if (nibRef.current) {
-        if (showNib && activeTip && clamped > 0.02 && clamped < 0.99) {
+        if (showNib && activeTip && clamped > 0.015 && clamped < 0.992) {
           nibRef.current.setAttribute("cx", `${activeTip.x}`);
           nibRef.current.setAttribute("cy", `${activeTip.y}`);
-          nibRef.current.style.opacity = "0.9";
+          nibRef.current.style.opacity = "0.95";
         } else {
           nibRef.current.style.opacity = "0";
         }
@@ -97,32 +101,46 @@ export default function SignatureOverlay({
       return;
     }
 
-    hasDrawnRef.current = true;
-    const duration = reducedMotion ? 260 : 1550;
-    const startTime = performance.now();
+    if (reducedMotion) {
+      hasDrawnRef.current = true;
+      applyProgress(1, false);
+      return;
+    }
 
-    const step = (now: number) => {
-      const rawT = Math.min(1, (now - startTime) / duration);
-      const eased = easeInOutCubic(rawT);
-      applyProgress(eased, rawT < 1);
+    applyProgress(0, false);
+    const duration = 2050;
 
-      if (rawT < 1) {
-        rafRef.current = requestAnimationFrame(step);
-      } else {
-        rafRef.current = 0;
-        applyProgress(1, false);
-      }
+    const begin = () => {
+      hasDrawnRef.current = true;
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const rawT = Math.min(1, (now - startTime) / duration);
+        const eased = easeInOutCubic(rawT);
+        applyProgress(eased, rawT < 1);
+
+        if (rawT < 1) {
+          rafRef.current = requestAnimationFrame(step);
+        } else {
+          rafRef.current = 0;
+          applyProgress(1, false);
+        }
+      };
+      rafRef.current = requestAnimationFrame(step);
     };
 
-    rafRef.current = requestAnimationFrame(step);
+    timerRef.current = window.setTimeout(begin, delayMs);
 
     return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = 0;
       }
     };
-  }, [revealed, config]);
+  }, [revealed, delayMs, config]);
 
   return (
     <svg
@@ -135,8 +153,8 @@ export default function SignatureOverlay({
       className={className}
     >
       <defs>
-        <filter id="sig-nib-glow" x="-80%" y="-80%" width="260%" height="260%">
-          <feGaussianBlur stdDeviation="4.5" result="blur" />
+        <filter id={filterId} x="-100%" y="-100%" width="300%" height="300%">
+          <feGaussianBlur stdDeviation="5" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -152,7 +170,7 @@ export default function SignatureOverlay({
           }}
           d={d}
           stroke="rgba(255, 255, 255, 0.56)"
-          strokeWidth={1.75}
+          strokeWidth={1.85}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -177,7 +195,7 @@ export default function SignatureOverlay({
         cy={0}
         r={4.2}
         fill="#FFFFFF"
-        filter="url(#sig-nib-glow)"
+        filter={`url(#${filterId})`}
         style={{ opacity: 0 }}
       />
     </svg>
