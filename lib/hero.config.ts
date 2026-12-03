@@ -1,6 +1,7 @@
 import { profile } from "./data";
 
-export interface HeroNavLink {
+export interface HeroSocialLink {
+  platform: "instagram" | "discord" | "linkedin";
   label: string;
   href: string;
 }
@@ -14,21 +15,21 @@ export interface HeroSignatureConfig {
 export interface HeroConfig {
   displayName: string;
   logoSrc: string;
+  logoSvgSrc: string;
   logoAlt: string;
   roleLabel: string;
   roleValue: string;
   roleAffiliation: string;
-  roleAffiliationUrl: string;
   locationLabel: string;
   locationText: string;
   timezone: string;
   clockFormat24h: boolean;
-  navLabel: string;
-  navLinks: readonly HeroNavLink[];
+  socialLinks: readonly HeroSocialLink[];
   bioText: string;
   ctaLabel: string;
   ctaHref: string;
   portraitImageSrc: string;
+  secondaryPhotos: readonly string[];
   signatureSvg: HeroSignatureConfig;
 }
 
@@ -47,29 +48,52 @@ const SIGNATURE_DOTS = [
   { cx: 396.1, cy: 154.3, r: 2.9 },
 ] as const;
 
+export const SECONDARY_MOSAIC_PHOTOS = [
+  "/passage/passage-1.jpg",
+  "/passage/passage-2.jpg",
+  "/passage/passage-3.jpg",
+  "/passage/passage-4.jpg",
+  "/passage/passage-5.jpg",
+  "/passage/passage-6.jpg",
+  "/passage/passage-7.jpg",
+  "/passage/passage-8.jpg",
+  "/passage/passage-9.jpg",
+  "/passage/passage-10.jpg",
+  "/passage/passage-11.jpg",
+  "/passage/passage-12.jpg",
+  "/passage/passage-13.jpg",
+  "/passage/passage-14.jpg",
+  "/passage/passage-15.jpg",
+  "/passage/passage-16.jpg",
+  "/passage/passage-17.jpg",
+  "/passage/passage-18.jpg",
+  "/passage/passage-19.jpg",
+  "/passage/passage-20.jpg",
+] as const;
+
 export const HERO_CONFIG: HeroConfig = {
   displayName: profile.name,
   logoSrc: "/assets/logo.png",
+  logoSvgSrc: "/assets/logo.svg",
   logoAlt: `${profile.name} monogram mark`,
   roleLabel: "Currently:",
   roleValue: "IT Student,",
   roleAffiliation: "SMKS PGRI 3 Malang",
-  roleAffiliationUrl: profile.github,
   locationLabel: "Based in:",
   locationText: "Malang, Indonesia",
   timezone: "Asia/Jakarta",
   clockFormat24h: true,
-  navLabel: "Navigation:",
-  navLinks: [
-    { label: "Work", href: "#projects" },
-    { label: "About", href: "#about" },
-    { label: "Contact", href: "#contact" },
+  socialLinks: [
+    { platform: "instagram", label: "Instagram", href: profile.instagram },
+    { platform: "discord", label: "Discord", href: profile.discord },
+    { platform: "linkedin", label: "LinkedIn", href: profile.linkedin },
   ],
   bioText:
     "I am an IT student majoring in Software Engineering, currently learning the fundamentals of programming and exploring web development through hands-on projects. Dedicated to growing my technical knowledge and problem-solving abilities, I focus on building a strong foundation as an aspiring developer.",
   ctaLabel: "Explore my work",
   ctaHref: "#projects",
   portraitImageSrc: "/assets/hero-portrait.png",
+  secondaryPhotos: SECONDARY_MOSAIC_PHOTOS,
   signatureSvg: {
     viewBox: "25 20 550 295",
     strokes: [SIGNATURE_MAIN_STROKE, SIGNATURE_STRIKE_STROKE, SIGNATURE_BAR_STROKE],

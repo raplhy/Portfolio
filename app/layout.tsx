@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { profile } from "@/lib/data";
+import FloatingPillNav from "@/components/FloatingPillNav";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -62,6 +63,8 @@ export default function RootLayout({
         >
           Skip to content
         </a>
+
+        <FloatingPillNav />
 
         {children}
       </body>

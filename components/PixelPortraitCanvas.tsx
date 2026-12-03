@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { SECONDARY_MOSAIC_PHOTOS } from "@/lib/hero.config";
 
 interface MosaicTile {
   tx: number;
@@ -9,8 +10,11 @@ interface MosaicTile {
   sy: number;
   vx: number;
   vy: number;
+  ax: number;
+  ay: number;
+  sz: number;
+  hasAtlasTile: boolean;
   restAlpha: number;
-  baseSize: number;
   color: string;
   delay: number;
   duration: number;
@@ -19,42 +23,20 @@ interface MosaicTile {
   depth: number;
 }
 
-interface AmbientSpeck {
-  x: number;
-  y: number;
+interface SecondaryPatch {
   size: number;
-  alpha: number;
-  phase: number;
-  speed: number;
-  driftX: number;
-  driftY: number;
-  color: string;
+  lumaMod: Float32Array;
+  colorDev: Float32Array;
 }
 
 interface PixelPortraitCanvasProps {
   src: string;
+  secondarySrcs?: readonly string[];
   revealed: boolean;
   className?: string;
 }
 
-const JEWEL_ACCENTS = [
-  "#FFFFFF",
-  "#E2E8F0",
-  "#93C5FD",
-  "#60A5FA",
-  "#A78BFA",
-  "#F472B6",
-  "#34D399",
-  "#FBBF24",
-] as const;
-
-const AMBIENT_COLORS = [
-  "#F5F5F5",
-  "#CBD5E1",
-  "#93C5FD",
-  "#A78BFA",
-  "#737373",
-] as const;
+const PATCH_RES = 10;
 
 function hash2d(x: number, y: number): number {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
@@ -69,8 +51,66 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function extractSquarePatch(img: HTMLImageElement): SecondaryPatch | null {
+  const w0 = img.naturalWidth;
+  const h0 = img.naturalHeight;
+  if (!w0 || !h0) return null;
+
+  const side = Math.min(w0, h0);
+  const sx = Math.floor((w0 - side) * 0.5);
+  const sy = Math.floor((h0 - side) * 0.5);
+
+  const c = document.createElement("canvas");
+  c.width = PATCH_RES;
+  c.height = PATCH_RES;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "medium";
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, PATCH_RES, PATCH_RES);
+
+  const { data } = ctx.getImageData(0, 0, PATCH_RES, PATCH_RES);
+  const count = PATCH_RES * PATCH_RES;
+  const luma = new Float32Array(count);
+  let sumLuma = 0;
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+
+  for (let i = 0; i < count; i++) {
+    const r = data[i * 4];
+    const g = data[i * 4 + 1];
+    const b = data[i * 4 + 2];
+    const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    luma[i] = l;
+    sumLuma += l;
+    sumR += r;
+    sumG += g;
+    sumB += b;
+  }
+
+  const meanLuma = Math.max(0.08, sumLuma / count);
+  const meanR = sumR / count;
+  const meanG = sumG / count;
+  const meanB = sumB / count;
+
+  const lumaMod = new Float32Array(count);
+  const colorDev = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    lumaMod[i] = clamp(luma[i] / meanLuma, 0.55, 1.55);
+    colorDev[i * 3] = data[i * 4] - meanR;
+    colorDev[i * 3 + 1] = data[i * 4 + 1] - meanG;
+    colorDev[i * 3 + 2] = data[i * 4 + 2] - meanB;
+  }
+
+  return { size: PATCH_RES, lumaMod, colorDev };
+}
+
 export default function PixelPortraitCanvas({
   src,
+  secondarySrcs = SECONDARY_MOSAIC_PHOTOS,
   revealed,
   className = "",
 }: PixelPortraitCanvasProps) {
@@ -100,17 +140,18 @@ export default function PixelPortraitCanvas({
     let inView = true;
     let rafId = 0;
     let animStartTime = 0;
-    let enterProgress = revealedRef.current ? 1 : 0;
 
     let loadedImg: HTMLImageElement | null = null;
+    let secondaryPatches: SecondaryPatch[] = [];
     let silhouetteCanvas: HTMLCanvasElement | null = null;
+    let atlasCanvas: HTMLCanvasElement | null = null;
     let tiles: MosaicTile[] = [];
-    let specks: AmbientSpeck[] = [];
     let width = canvas.clientWidth || window.innerWidth;
     let height = canvas.clientHeight || window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let drawRect = { x: 0, y: 0, w: 0, h: 0 };
 
+    let targetScroll = 0;
     let scrollProgress = 0;
     let targetPointerX = 0;
     let targetPointerY = 0;
@@ -134,13 +175,13 @@ export default function PixelPortraitCanvas({
       const isTablet = width >= 640 && width < 1024;
       const imgAspect = loadedImg.naturalWidth / loadedImg.naturalHeight;
 
-      const topPad = isMobile ? 60 : isTablet ? 70 : 72;
+      const topPad = isMobile ? 54 : isTablet ? 64 : 52;
       const maxH = isMobile
-        ? height * 0.54
+        ? height * 0.57
         : isTablet
-          ? height * 0.72
-          : Math.min(height * 0.86, 820);
-      const maxW = width * (isMobile ? 0.88 : isTablet ? 0.72 : 0.56);
+          ? height * 0.78
+          : Math.min(height * 0.93, 940);
+      const maxW = width * (isMobile ? 0.9 : isTablet ? 0.76 : 0.62);
 
       let drawH = maxH;
       let drawW = drawH * imgAspect;
@@ -152,16 +193,14 @@ export default function PixelPortraitCanvas({
       const startX = (width - drawW) * 0.5;
       const startY = Math.max(
         topPad,
-        isMobile ? height * 0.095 : isTablet ? height * 0.105 : height * 0.085
+        isMobile ? height * 0.08 : isTablet ? height * 0.085 : height * 0.05
       );
       drawRect = { x: startX, y: startY, w: drawW, h: drawH };
 
       const centerX = startX + drawW * 0.5;
-      const centerY = startY + drawH * 0.44;
+      const centerY = startY + drawH * 0.42;
 
-      const cell = isMobile
-        ? Math.max(5, Math.min(6.5, drawH / 92))
-        : Math.max(5, Math.min(6.2, drawH / 132));
+      const cell = isMobile ? 6 : 7;
       const cols = Math.max(24, Math.floor(drawW / cell));
       const rows = Math.max(28, Math.floor(drawH / cell));
 
@@ -175,7 +214,7 @@ export default function PixelPortraitCanvas({
       octx.drawImage(loadedImg, 0, 0, cols, rows);
       const { data } = octx.getImageData(0, 0, cols, rows);
 
-      // Soft dark silhouette mask placed behind bright mosaic tiles so signature sweeps behind head cleanly
+      // Soft dark bust silhouette placed behind tiles so background signature cleanly recedes behind head
       const silOff = document.createElement("canvas");
       silOff.width = cols;
       silOff.height = rows;
@@ -186,18 +225,27 @@ export default function PixelPortraitCanvas({
           const rIdx = Math.floor(i / cols);
           const yn = rIdx / Math.max(1, rows - 1);
           const srcAlpha = data[i * 4 + 3];
-          const crown = yn < 0.12 ? clamp((yn - 0.045) / 0.075, 0, 1) : 1;
           const torso = yn > 0.72 ? clamp(1 - (yn - 0.72) / 0.28, 0, 1) : 1;
           silImg.data[i * 4] = 10;
           silImg.data[i * 4 + 1] = 10;
           silImg.data[i * 4 + 2] = 10;
-          silImg.data[i * 4 + 3] = Math.round(srcAlpha * 0.88 * crown * torso);
+          silImg.data[i * 4 + 3] = Math.round(srcAlpha * 0.9 * torso);
         }
         sctx.putImageData(silImg, 0, 0);
         silhouetteCanvas = silOff;
       }
 
-      const nextTiles: MosaicTile[] = [];
+      interface Candidate {
+        r: number;
+        c: number;
+        cr: number;
+        cg: number;
+        cb: number;
+        toned: number;
+        rnd: number;
+      }
+
+      const candidates: Candidate[] = [];
       for (let r = 0; r < rows; r++) {
         const yn = r / Math.max(1, rows - 1);
         for (let c = 0; c < cols; c++) {
@@ -206,183 +254,229 @@ export default function PixelPortraitCanvas({
           const cr = data[idx];
           const cg = data[idx + 1];
           const cb = data[idx + 2];
-          let ca = data[idx + 3] / 255;
+          const ca = data[idx + 3] / 255;
           if (ca < 0.08) continue;
-
-          if (yn < 0.12) {
-            ca *= clamp((yn - 0.045) / 0.075, 0, 1);
-            if (ca < 0.06) continue;
-          }
 
           const rawLuma = (0.299 * cr + 0.587 * cg + 0.114 * cb) / 255;
           const rnd = hash2d(c, r);
 
-          // Radial spotlight focused on face/features + subtle directional chiaroscuro lighting
-          const dx = (xn - 0.53) / 0.34;
-          const dy = (yn - 0.45) / 0.34;
-          const faceSpot = Math.exp(-(dx * dx * 0.85 + dy * dy * 0.62));
-          const sideKey = 0.56 + 0.58 * (1 / (1 + Math.exp(-(xn - 0.44) * 6.0)));
+          // Chiaroscuro spotlight preserving both eyes, dimpled smile, and dark peci texture
+          const dx = (xn - 0.51) / 0.38;
+          const dy = (yn - 0.42) / 0.38;
+          const faceSpot = Math.exp(-(dx * dx * 0.7 + dy * dy * 0.52));
+          const sideKey = 0.6 + 0.36 * (1 / (1 + Math.exp(-(xn - 0.45) * 4.8)));
 
-          let liftedLuma = Math.pow(rawLuma, 0.66);
-          if (rawLuma < 0.18) liftedLuma *= 0.55;
+          const isPeci = yn < 0.3;
+          let lifted: number;
+          if (isPeci) {
+            lifted = Math.max(0.11, Math.pow(rawLuma, 0.56) * (0.8 + 0.55 * sideKey));
+          } else {
+            lifted = Math.pow(rawLuma, 0.78);
+            if (rawLuma < 0.25) lifted *= 0.44;
+          }
 
-          const perimeter = 0.44 + 0.56 * faceSpot;
-          let toned = Math.min(1, liftedLuma * (0.68 + 0.84 * faceSpot) * sideKey * perimeter) * ca;
+          const perimeter = 0.5 + 0.5 * faceSpot;
+          // Soft highlight compression so lit right cheek & eye contours stay detailed for secondary photo tiles
+          const rawToned = lifted * (0.68 + 0.66 * faceSpot) * sideKey * perimeter;
+          let toned = (rawToned / (0.94 + rawToned * 0.46)) * ca;
 
           if (yn > 0.72) {
             toned *= Math.max(0.06, 1 - (yn - 0.72) / 0.28);
           }
 
-          if (toned < 0.05 && rnd > 0.36) continue;
+          if (toned < 0.045 && rnd > 0.35) continue;
 
-          const baseSize = Math.max(1.3, (cell - 1.35) * (0.24 + 0.76 * Math.pow(toned, 0.72)));
-          const restAlpha = Math.min(0.98, 0.22 + 0.76 * Math.pow(toned, 0.75));
-
-          let color: string;
-          if (toned > 0.38 && rnd < 0.21) {
-            color = JEWEL_ACCENTS[Math.floor(rnd * 1000) % JEWEL_ACCENTS.length];
-          } else {
-            const satKeep = 0.52 + 0.38 * Math.min(1, toned * 1.2);
-            const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
-            const brightBoost = 0.52 + 0.9 * toned;
-            const whitePull = Math.max(0, (toned - 0.55) * 0.55);
-            const fr = Math.min(255, Math.round((gray + (cr - gray) * satKeep) * brightBoost * (1 - whitePull) + 250 * whitePull));
-            const fg = Math.min(255, Math.round((gray + (cg - gray) * satKeep) * brightBoost * (1 - whitePull) + 250 * whitePull));
-            const fb = Math.min(255, Math.round((gray + (cb - gray) * satKeep) * brightBoost * (1 - whitePull) + 255 * whitePull));
-            color = `rgb(${fr},${fg},${fb})`;
-          }
-
-          const tx = startX + c * cell;
-          const ty = startY + r * cell;
-          const angle = Math.atan2(ty - centerY, tx - centerX) + (rnd - 0.5) * 2.4;
-          const scatterDist = 110 + rnd * Math.min(width, height) * 0.52;
-          const sx = tx + Math.cos(angle) * scatterDist;
-          const sy = ty + Math.sin(angle) * scatterDist * 0.72;
-          const distNorm = Math.min(1, Math.hypot(tx - centerX, ty - centerY) / (height * 0.48));
-
-          nextTiles.push({
-            tx,
-            ty,
-            sx,
-            sy,
-            vx: Math.cos(angle) * (80 + rnd * 220),
-            vy: Math.sin(angle) * (70 + rnd * 180) - (35 + rnd * 85),
-            restAlpha,
-            baseSize,
-            color,
-            delay: distNorm * 0.24 + rnd * 0.22,
-            duration: 0.92 + rnd * 0.48,
-            twinklePhase: rnd * Math.PI * 2,
-            twinkleAmp: rnd < 0.24 ? 0.14 + rnd * 0.2 : 0.04,
-            depth: 0.4 + toned * 0.6,
-          });
+          candidates.push({ r, c, cr, cg, cb, toned: clamp(toned, 0, 1), rnd });
         }
       }
 
-      tiles = nextTiles;
+      // Distribute secondary photos evenly (~5% each across 20 photos) via hashed rank
+      const patchCount = secondaryPatches.length;
+      const photoAssign = new Int32Array(candidates.length);
+      if (patchCount > 0) {
+        const order = Array.from({ length: candidates.length }, (_, i) => i).sort(
+          (a, b) =>
+            hash2d(candidates[a].c, candidates[a].r + 17) -
+            hash2d(candidates[b].c, candidates[b].r + 17)
+        );
+        for (let rank = 0; rank < order.length; rank++) {
+          photoAssign[order[rank]] = rank % patchCount;
+        }
+      }
 
-      // Sparse floating ambient square dust around the canvas
-      const speckCount = isMobile ? 55 : 115;
-      const nextSpecks: AmbientSpeck[] = [];
-      for (let i = 0; i < speckCount; i++) {
-        const r1 = hash2d(i, 13.7);
-        const r2 = hash2d(i, 71.3);
-        const r3 = hash2d(i, 41.9);
-        nextSpecks.push({
-          x: r1 * width,
-          y: r2 * height,
-          size: 1.1 + r3 * 1.9,
-          alpha: 0.14 + r3 * 0.34,
-          phase: r1 * Math.PI * 2,
-          speed: 0.6 + r2 * 1.1,
-          driftX: (r1 - 0.5) * 14,
-          driftY: (r2 - 0.5) * 12,
-          color: AMBIENT_COLORS[i % AMBIENT_COLORS.length],
+      // Bake sharp photo-mosaic tiles into a single offscreen atlas canvas
+      const maxTilePx = Math.max(3, cell - 2);
+      const slotPitch = maxTilePx + 1;
+      const atlasCols = Math.max(1, Math.ceil(Math.sqrt(candidates.length)));
+      const atlasRows = Math.max(1, Math.ceil(candidates.length / atlasCols));
+
+      let nextAtlas: HTMLCanvasElement | null = null;
+      let atlasData: ImageData | null = null;
+      let actx: CanvasRenderingContext2D | null = null;
+
+      if (patchCount > 0) {
+        nextAtlas = document.createElement("canvas");
+        nextAtlas.width = atlasCols * slotPitch;
+        nextAtlas.height = atlasRows * slotPitch;
+        actx = nextAtlas.getContext("2d");
+        if (actx) {
+          atlasData = actx.createImageData(nextAtlas.width, nextAtlas.height);
+        }
+      }
+
+      const nextTiles: MosaicTile[] = [];
+      for (let i = 0; i < candidates.length; i++) {
+        const item = candidates[i];
+        const { r, c, cr, cg, cb, toned, rnd } = item;
+
+        const sz = Math.max(2, Math.round(maxTilePx * (0.28 + 0.72 * Math.pow(toned, 0.72))));
+        const restAlpha = Math.min(0.98, 0.26 + 0.72 * Math.pow(toned, 0.72));
+
+        const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+        const satKeep = 0.62 + 0.34 * Math.min(1, toned * 1.2);
+        const brightBoost = 0.52 + 0.72 * toned;
+
+        const tr = Math.min(234, (gray + (cr - gray) * satKeep) * brightBoost);
+        const tg = Math.min(234, (gray + (cg - gray) * satKeep) * brightBoost);
+        const tb = Math.min(238, (gray + (cb - gray) * satKeep) * brightBoost);
+
+        const gridSlotX = (i % atlasCols) * slotPitch;
+        const gridSlotY = Math.floor(i / atlasCols) * slotPitch;
+        let hasAtlasTile = false;
+
+        if (atlasData && patchCount > 0 && sz >= 3) {
+          const patch = secondaryPatches[photoAssign[i]];
+          const detailStrength = toned > 0.26 ? 0.36 : 0.14;
+          const atlasW = atlasData.width;
+          const buf = atlasData.data;
+
+          for (let py = 0; py < sz; py++) {
+            const syIdx = Math.min(PATCH_RES - 1, Math.floor(((py + 0.5) * PATCH_RES) / sz));
+            for (let px = 0; px < sz; px++) {
+              const sxIdx = Math.min(PATCH_RES - 1, Math.floor(((px + 0.5) * PATCH_RES) / sz));
+              const pIdx = syIdx * PATCH_RES + sxIdx;
+
+              const mod = 0.72 + 0.28 * patch.lumaMod[pIdx];
+              const pr = clamp(tr * mod + patch.colorDev[pIdx * 3] * detailStrength, 0, 255);
+              const pg = clamp(tg * mod + patch.colorDev[pIdx * 3 + 1] * detailStrength, 0, 255);
+              const pb = clamp(tb * mod + patch.colorDev[pIdx * 3 + 2] * detailStrength, 0, 255);
+
+              const outIdx = ((gridSlotY + py) * atlasW + (gridSlotX + px)) * 4;
+              buf[outIdx] = Math.round(pr);
+              buf[outIdx + 1] = Math.round(pg);
+              buf[outIdx + 2] = Math.round(pb);
+              buf[outIdx + 3] = Math.round(restAlpha * 255);
+            }
+          }
+          hasAtlasTile = true;
+        }
+
+        const tx = Math.round(startX + c * cell + (cell - sz) * 0.5);
+        const ty = Math.round(startY + r * cell + (cell - sz) * 0.5);
+        const angle = Math.atan2(ty - centerY, tx - centerX) + (rnd - 0.5) * 2.4;
+        const scatterDist = 110 + rnd * Math.min(width, height) * 0.5;
+        const sx = tx + Math.cos(angle) * scatterDist;
+        const sy = ty + Math.sin(angle) * scatterDist * 0.72;
+        const distNorm = Math.min(1, Math.hypot(tx - centerX, ty - centerY) / (height * 0.48));
+
+        nextTiles.push({
+          tx,
+          ty,
+          sx,
+          sy,
+          vx: Math.cos(angle) * (80 + rnd * 220),
+          vy: Math.sin(angle) * (70 + rnd * 180) - (35 + rnd * 85),
+          ax: gridSlotX,
+          ay: gridSlotY,
+          sz,
+          hasAtlasTile,
+          restAlpha,
+          color: `rgb(${Math.round(tr)},${Math.round(tg)},${Math.round(tb)})`,
+          delay: distNorm * 0.26 + rnd * 0.22,
+          duration: 1.0 + rnd * 0.48,
+          twinklePhase: rnd * Math.PI * 2,
+          twinkleAmp: rnd < 0.22 ? 0.12 + rnd * 0.16 : 0.03,
+          depth: 0.4 + toned * 0.6,
         });
       }
-      specks = nextSpecks;
+
+      if (actx && atlasData && nextAtlas) {
+        actx.putImageData(atlasData, 0, 0);
+        atlasCanvas = nextAtlas;
+      } else {
+        atlasCanvas = null;
+      }
+
+      tiles = nextTiles;
     };
 
     const renderFrame = (nowSec: number) => {
       ctx.clearRect(0, 0, width, height);
-
-      const elapsed = animStartTime > 0 ? Math.max(0, nowSec - animStartTime) : 0;
-      const scatter = scrollProgress;
-      const scatterEased = scatter * scatter;
-
-      // Ambient background micro-specks
-      const ambientOpacity = revealedRef.current ? clamp(enterProgress * 1.4, 0.25, 1) : 0.25;
-      for (let i = 0; i < specks.length; i++) {
-        const sp = specks[i];
-        const wave = reducedMotion ? 0 : Math.sin(nowSec * sp.speed + sp.phase);
-        const sx = sp.x + (reducedMotion ? 0 : sp.driftX * Math.sin(nowSec * 0.18 + sp.phase) + pointerX * 8);
-        const sy = sp.y + (reducedMotion ? 0 : sp.driftY * Math.cos(nowSec * 0.16 + sp.phase) + pointerY * 6 - scatterEased * 48);
-        const a = sp.alpha * ambientOpacity * (1 - scatter * 0.75) * (0.72 + 0.28 * wave);
-        if (a <= 0.015) continue;
-        ctx.globalAlpha = a;
-        ctx.fillStyle = sp.color;
-        ctx.fillRect(Math.round(sx), Math.round(sy), sp.size, sp.size);
-      }
+      ctx.imageSmoothingEnabled = false;
 
       if (!revealedRef.current && !reducedMotion) {
         ctx.globalAlpha = 1;
         return;
       }
 
-      // Soft dark bust silhouette behind bright tiles so SignatureOverlay weaves cleanly behind the head
+      const elapsed = animStartTime > 0 ? Math.max(0, nowSec - animStartTime) : 0;
+      const scatter = scrollProgress;
+      const scatterEased = scatter * scatter;
+
+      // Soft dark bust silhouette behind mosaic tiles so signature sweeps cleanly behind head
       if (silhouetteCanvas && drawRect.w > 0 && drawRect.h > 0) {
-        const silProgress = reducedMotion ? 1 : clamp((elapsed - 0.38) / 0.85, 0, 1);
-        const silAlpha = silProgress * (1 - clamp(scatter * 1.4, 0, 1));
+        const silProgress = reducedMotion ? 1 : clamp((elapsed - 0.35) / 0.9, 0, 1);
+        const silAlpha = silProgress * (1 - clamp(scatter * 1.45, 0, 1));
         if (silAlpha > 0.01) {
           ctx.save();
           ctx.globalAlpha = silAlpha;
           ctx.imageSmoothingEnabled = true;
           ctx.drawImage(
             silhouetteCanvas,
-            drawRect.x + pointerX * 5,
-            drawRect.y + pointerY * 4,
-            drawRect.w,
-            drawRect.h
+            Math.round(drawRect.x + pointerX * 5),
+            Math.round(drawRect.y + pointerY * 4),
+            Math.round(drawRect.w),
+            Math.round(drawRect.h)
           );
           ctx.restore();
+          ctx.imageSmoothingEnabled = false;
         }
       }
 
-      let allSettled = true;
       for (let i = 0; i < tiles.length; i++) {
         const t = tiles[i];
         let progress = 1;
         if (!reducedMotion) {
           const local = clamp((elapsed - t.delay) / t.duration, 0, 1);
-          if (local < 1) allSettled = false;
           progress = easeOutQuart(local);
         }
 
-        const pxParallax = reducedMotion ? 0 : pointerX * 9 * t.depth;
-        const pyParallax = reducedMotion ? 0 : pointerY * 7 * t.depth;
+        const pxParallax = reducedMotion ? 0 : pointerX * 8 * t.depth;
+        const pyParallax = reducedMotion ? 0 : pointerY * 6 * t.depth;
 
         const baseX = reducedMotion ? t.tx : t.sx + (t.tx - t.sx) * progress;
         const baseY = reducedMotion ? t.ty : t.sy + (t.ty - t.sy) * progress;
 
-        const x = baseX + pxParallax + t.vx * scatterEased;
-        const y = baseY + pyParallax + t.vy * scatterEased;
+        const x = Math.round(baseX + pxParallax + t.vx * scatterEased);
+        const y = Math.round(baseY + pyParallax + t.vy * scatterEased);
 
         const twinkle = reducedMotion
           ? 1
-          : 1 - t.twinkleAmp * (0.5 + 0.5 * Math.sin(nowSec * 2.1 + t.twinklePhase));
+          : 1 - t.twinkleAmp * (0.5 + 0.5 * Math.sin(nowSec * 1.9 + t.twinklePhase));
 
-        const a = t.restAlpha * progress * twinkle * (1 - scatter * 0.92);
-        if (a <= 0.012) continue;
+        const fadeScale = progress * twinkle * (1 - scatter * 0.92);
+        if (fadeScale <= 0.015) continue;
 
-        const sz = t.baseSize * (reducedMotion ? 1 : 0.42 + 0.58 * progress) * (1 - scatter * 0.22);
-        if (sz <= 0.2) continue;
-
-        ctx.globalAlpha = a;
-        ctx.fillStyle = t.color;
-        ctx.fillRect(Math.round(x - sz * 0.5), Math.round(y - sz * 0.5), sz, sz);
+        if (t.hasAtlasTile && atlasCanvas) {
+          ctx.globalAlpha = fadeScale;
+          ctx.drawImage(atlasCanvas, t.ax, t.ay, t.sz, t.sz, x, y, t.sz, t.sz);
+        } else {
+          ctx.globalAlpha = t.restAlpha * fadeScale;
+          ctx.fillStyle = t.color;
+          ctx.fillRect(x, y, t.sz, t.sz);
+        }
       }
 
-      enterProgress = allSettled ? 1 : Math.min(1, elapsed / 1.5);
       ctx.globalAlpha = 1;
     };
 
@@ -394,6 +488,7 @@ export default function PixelPortraitCanvas({
 
       pointerX += (targetPointerX - pointerX) * 0.08;
       pointerY += (targetPointerY - pointerY) * 0.08;
+      scrollProgress += (targetScroll - scrollProgress) * 0.16;
 
       renderFrame(nowMs / 1000);
 
@@ -407,6 +502,7 @@ export default function PixelPortraitCanvas({
     const ensureRunning = () => {
       if (disposed || !inView) return;
       if (reducedMotion) {
+        scrollProgress = targetScroll;
         renderFrame(performance.now() / 1000);
         return;
       }
@@ -418,7 +514,6 @@ export default function PixelPortraitCanvas({
     const triggerEnter = () => {
       if (!loadedImg || disposed) return;
       animStartTime = performance.now() / 1000;
-      enterProgress = reducedMotion ? 1 : 0;
       ensureRunning();
     };
 
@@ -426,8 +521,9 @@ export default function PixelPortraitCanvas({
 
     const updateScroll = () => {
       const heroH = Math.max(400, canvas.clientHeight || window.innerHeight);
-      scrollProgress = clamp(window.scrollY / (heroH * 0.72), 0, 1);
+      targetScroll = clamp(window.scrollY / (heroH * 0.72), 0, 1);
       if (reducedMotion) {
+        scrollProgress = targetScroll;
         renderFrame(performance.now() / 1000);
       }
     };
@@ -447,11 +543,12 @@ export default function PixelPortraitCanvas({
       ensureRunning();
     };
 
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
+    // Load main portrait
+    const mainImg = new Image();
+    mainImg.crossOrigin = "anonymous";
+    mainImg.onload = () => {
       if (disposed) return;
-      loadedImg = img;
+      loadedImg = mainImg;
       buildPortraitSamples();
       if (revealedRef.current) {
         hasEnteredRef.current = true;
@@ -459,7 +556,35 @@ export default function PixelPortraitCanvas({
       }
       ensureRunning();
     };
-    img.src = src;
+    mainImg.src = src;
+
+    // Preload all secondary photos concurrently and rebuild atlas cleanly once settled
+    if (secondarySrcs.length > 0) {
+      Promise.allSettled(
+        secondarySrcs.map(
+          (photoSrc) =>
+            new Promise<SecondaryPatch | null>((resolve) => {
+              const pImg = new Image();
+              pImg.crossOrigin = "anonymous";
+              pImg.onload = () => resolve(extractSquarePatch(pImg));
+              pImg.onerror = () => resolve(null);
+              pImg.src = photoSrc;
+            })
+        )
+      ).then((results) => {
+        if (disposed) return;
+        const patches = results
+          .map((r) => (r.status === "fulfilled" ? r.value : null))
+          .filter((p): p is SecondaryPatch => p !== null);
+        if (patches.length > 0) {
+          secondaryPatches = patches;
+          if (loadedImg) {
+            buildPortraitSamples();
+            ensureRunning();
+          }
+        }
+      });
+    }
 
     const resizeObserver = new ResizeObserver(() => {
       buildPortraitSamples();
@@ -496,7 +621,7 @@ export default function PixelPortraitCanvas({
       window.removeEventListener("pointermove", onPointerMove);
       mq?.removeEventListener("change", onReducedMotionChange);
     };
-  }, [src]);
+  }, [src, secondarySrcs]);
 
   return (
     <canvas

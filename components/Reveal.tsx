@@ -9,6 +9,8 @@ type RevealProps = {
   className?: string;
 };
 
+const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
+
 export default function Reveal({ children, delay = 0, className = "" }: RevealProps) {
   const shouldReduceMotion = useReducedMotion();
 
@@ -19,15 +21,15 @@ export default function Reveal({ children, delay = 0, className = "" }: RevealPr
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.55, delay, ease: "easeOut" },
+          transition: { duration: 0.8, delay, ease: EASE_EDITORIAL },
         },
       };
 
   return (
     <motion.div
-      initial={false}
+      initial={shouldReduceMotion ? "visible" : "hidden"}
       whileInView="visible"
-      viewport={{ once: true, margin: "0px" }}
+      viewport={{ once: true, amount: 0.18 }}
       variants={variants}
       className={className}
     >

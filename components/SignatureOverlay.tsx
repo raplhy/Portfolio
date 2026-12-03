@@ -84,7 +84,7 @@ export default function SignatureOverlay({
         if (showNib && activeTip && clamped > 0.015 && clamped < 0.992) {
           nibRef.current.setAttribute("cx", `${activeTip.x}`);
           nibRef.current.setAttribute("cy", `${activeTip.y}`);
-          nibRef.current.style.opacity = "0.95";
+          nibRef.current.style.opacity = "0.42";
         } else {
           nibRef.current.style.opacity = "0";
         }
@@ -169,8 +169,8 @@ export default function SignatureOverlay({
             pathRefs.current[idx] = el;
           }}
           d={d}
-          stroke="rgba(255, 255, 255, 0.56)"
-          strokeWidth={1.85}
+          stroke="rgba(255, 255, 255, 0.13)"
+          strokeWidth={1.75}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -185,7 +185,7 @@ export default function SignatureOverlay({
           cx={dot.cx}
           cy={dot.cy}
           r={dot.r}
-          fill="rgba(255, 255, 255, 0.78)"
+          fill="rgba(255, 255, 255, 0.15)"
         />
       ))}
 
@@ -193,8 +193,8 @@ export default function SignatureOverlay({
         ref={nibRef}
         cx={0}
         cy={0}
-        r={4.2}
-        fill="#FFFFFF"
+        r={3.6}
+        fill="rgba(255, 255, 255, 0.65)"
         filter={`url(#${filterId})`}
         style={{ opacity: 0 }}
       />
