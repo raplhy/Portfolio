@@ -16,6 +16,7 @@ import { HERO_CONFIG } from "@/lib/hero.config";
 import {
   PILL_NAV_ITEMS,
   subscribeHeroNavTransition,
+  subscribeHomeActiveHref,
 } from "@/lib/scroll-nav";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ export default function FloatingPillNav() {
   const isHome = pathname === "/";
 
   const [visible, setVisible] = useState(!isHome);
+  const [homeActiveHref, setHomeActiveHref] = useState("/");
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -54,9 +56,17 @@ export default function FloatingPillNav() {
       return;
     }
 
-    return subscribeHeroNavTransition(({ pillNavShouldShow }) => {
+    const unsubNav = subscribeHeroNavTransition(({ pillNavShouldShow }) => {
       setVisible(pillNavShouldShow);
     });
+    const unsubSection = subscribeHomeActiveHref((nextHref) => {
+      setHomeActiveHref(nextHref);
+    });
+
+    return () => {
+      unsubNav();
+      unsubSection();
+    };
   }, [isHome]);
 
   const handleItemClick = useCallback(
@@ -71,6 +81,7 @@ export default function FloatingPillNav() {
 
       if (item.href === "/") {
         event.preventDefault();
+        setHomeActiveHref("/");
         window.scrollTo({ top: 0, behavior });
         if (window.location.hash) {
           window.history.replaceState(null, "", "/");
@@ -83,6 +94,7 @@ export default function FloatingPillNav() {
         const target = document.getElementById(targetId);
         if (target) {
           event.preventDefault();
+          setHomeActiveHref(item.href);
           target.scrollIntoView({ behavior, block: "start" });
           window.history.replaceState(null, "", item.href);
         }
@@ -96,8 +108,10 @@ export default function FloatingPillNav() {
     : !isHome
       ? "0ms, 0ms, 0ms"
       : visible
-        ? "120ms, 120ms, 0ms"
-        : "0ms, 0ms, 460ms";
+        ? "80ms, 80ms, 0ms"
+        : "0ms, 0ms, 400ms";
+
+  const currentActiveHref = isHome ? homeActiveHref : pathname;
 
   return (
     <div
@@ -108,8 +122,8 @@ export default function FloatingPillNav() {
         transitionDuration: reducedMotion
           ? "0ms, 0ms, 0ms"
           : visible
-            ? "560ms, 560ms, 0ms"
-            : "420ms, 420ms, 0ms",
+            ? "520ms, 520ms, 0ms"
+            : "380ms, 380ms, 0ms",
         transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
         transitionDelay: visibilityDelay,
       }}
@@ -123,7 +137,7 @@ export default function FloatingPillNav() {
         logoAlt={HERO_CONFIG.logoAlt}
         logoHref="/"
         items={PILL_NAV_ITEMS}
-        activeHref={pathname}
+        activeHref={currentActiveHref}
         onItemClick={handleItemClick}
         linkComponent={PillNavRouterLink}
         theme="dark"
@@ -134,7 +148,7 @@ export default function FloatingPillNav() {
         hoverEffect="fill"
         indicator="dot"
         collapse="auto"
-        intro={!isHome}
+        intro={false}
         barColor="rgba(14, 14, 16, 0.76)"
         textColor="#F5F5F5"
         highlightColor="#F5F5F5"

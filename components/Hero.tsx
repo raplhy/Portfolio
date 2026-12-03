@@ -3,15 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { HERO_CONFIG } from "@/lib/hero.config";
-import Particles from "./Particles";
 import PixelPortraitCanvas from "./PixelPortraitCanvas";
 import PreloaderLogoDraw from "./PreloaderLogoDraw";
 import SignatureOverlay from "./SignatureOverlay";
 import { cn } from "@/lib/utils";
 
 type IntroStage = "draw" | "hold" | "handoff" | "settled";
-
-const PARTICLE_COLORS = ["#F5F5F5", "#D4D4D4", "#A3A3A3", "#737373"];
 
 export default function Hero() {
   const [stage, setStage] = useState<IntroStage>("draw");
@@ -133,40 +130,8 @@ export default function Hero() {
     <section
       id="top"
       aria-label="Hero"
-      className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-[#0A0A0A] text-[#F2F2F2]"
+      className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-transparent text-[#F2F2F2]"
     >
-      {/* Layer 0: Subtle React Bits Particles atmosphere */}
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 z-0 transition-opacity duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
-          isRevealed ? "opacity-100" : "opacity-0"
-        )}
-      >
-        <Particles
-          particleCount={95}
-          particleSpread={13}
-          speed={0.045}
-          particleColors={PARTICLE_COLORS}
-          particleBaseSize={68}
-          sizeRandomness={0.85}
-          cameraDistance={22}
-          shape="square"
-          glow={0.14}
-          twinkle={0.24}
-          drift="up"
-          driftSpeed={0.22}
-          opacity={0.44}
-          moveParticlesOnHover={true}
-          hoverEffect="parallax"
-          particleHoverFactor={0.22}
-          clickBurst={false}
-          intro={false}
-          pixelRatio={1.5}
-          className="h-full w-full"
-        />
-      </div>
-
       {/* Layer 10: Handwritten Signature (10-15% opacity behind portrait & bio) */}
       <div
         ref={signatureWrapRef}
@@ -188,12 +153,6 @@ export default function Hero() {
         secondarySrcs={HERO_CONFIG.secondaryPhotos}
         revealed={isRevealed}
         className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-      />
-
-      {/* Layer 25: Seamless bottom gradient into #about */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[25] h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"
       />
 
       {/* Layer 30: Foreground Editorial Bio, CTA Pill, and Display Name */}

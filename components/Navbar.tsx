@@ -121,8 +121,8 @@ export default function Navbar() {
       className={cn(
         "fixed top-0 inset-x-0 z-50 transition-all ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:delay-0",
         showNavbar
-          ? "opacity-100 translate-y-0 duration-[540ms] delay-[120ms]"
-          : "opacity-0 -translate-y-2.5 duration-[420ms] delay-0 pointer-events-none",
+          ? "opacity-100 translate-y-0 duration-[480ms] delay-[90ms]"
+          : "opacity-0 -translate-y-2.5 duration-[360ms] delay-0 pointer-events-none",
         scrolled
           ? "bg-[#0A0A0A]/85 backdrop-blur-md border-b border-white/[0.06]"
           : "bg-transparent"

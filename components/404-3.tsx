@@ -2,9 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
 
 export interface FourZeroFour3Props {
   title?: string;
@@ -22,6 +24,7 @@ export function FourZeroFour3({
   className,
 }: FourZeroFour3Props) {
   const [isNavigating, setIsNavigating] = React.useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <section
@@ -32,9 +35,9 @@ export function FourZeroFour3({
     >
       <div className="max-w-[1400px] mx-auto w-full flex flex-col items-center text-center my-auto">
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
+          initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.85, ease: EASE_EDITORIAL }}
           className="relative select-none px-10 sm:px-[120px] md:px-[140px] py-10 sm:py-20 -mt-8 sm:-mt-16 -mb-12 sm:-mb-24"
         >
           <span
@@ -65,29 +68,29 @@ export function FourZeroFour3({
         </motion.div>
 
         <motion.h1
-          initial={{ opacity: 0, y: 12 }}
+          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.25 }}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.65, delay: 0.14, ease: EASE_EDITORIAL }}
           className="mt-4 sm:mt-6 text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-tight font-display max-w-lg"
         >
           {title}
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 12 }}
+          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.65, delay: 0.22, ease: EASE_EDITORIAL }}
           className="mt-3 text-sm sm:text-base text-neutral-400 leading-relaxed max-w-sm"
         >
           {description}
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.45 }}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.65, delay: 0.3, ease: EASE_EDITORIAL }}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
         >
           <Link
             href={homeUrl}

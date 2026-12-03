@@ -1,194 +1,186 @@
-'use client';
+"use client";
 
-import React from 'react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
-import PassageGallery, { PassageGalleryItem } from '@/components/passage-gallery';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import Reveal from "./Reveal";
+import { cn } from "@/lib/utils";
 
-const GALLERY_ITEMS: PassageGalleryItem[] = [
-  {
-    src: '/passage/passage-1.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Backend Architecture & Leadership',
-    title: 'Backend Architecture',
-    subtitle: 'Constructing high-throughput APIs & resilient server backbones.',
-  },
-  {
-    src: '/passage/passage-4.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Strategic Chess Mindset',
-    title: 'Strategic Chess Mindset',
-    subtitle: 'Tournament-tested discipline, calculating soundest moves under pressure.',
-  },
-  {
-    src: '/passage/passage-2.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Cognitive & Multi-Modal AI',
-    title: 'Cognitive & Multi-Modal AI',
-    subtitle: 'Integrating generative LLMs, speech synthesis & adaptive intelligence.',
-  },
-  {
-    src: '/passage/passage-3.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Vibe Coding & Fluid Shipping',
-    title: 'Vibe Coding & Fluid Shipping',
-    subtitle: 'Fast-paced iteration, flow-state craftsmanship & aesthetic precision.',
-  },
-  {
-    src: '/passage/passage-5.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Modern WebGL & System Design',
-    title: 'Modern WebGL & Interactive 3D',
-    subtitle: 'GPU-accelerated shaders, dynamic perspective cameras & tactile motion.',
-  },
-  {
-    src: '/passage/passage-6.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Playful Curiosity & Creative Flow',
-    title: 'Playful Curiosity',
-    subtitle: 'Embracing creative exploration and bold experimentations in tech.',
-  },
-  {
-    src: '/passage/passage-7.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Critical Thinking & Deep Inquiry',
-    title: 'Critical Inquiry',
-    subtitle: 'Questioning conventions and analyzing edge-case architecture.',
-  },
-  {
-    src: '/passage/passage-8.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Eureka Moments & Spark of Innovation',
-    title: 'Spark of Innovation',
-    subtitle: 'The thrill of discovery when complex system challenges click into place.',
-  },
-  {
-    src: '/passage/passage-9.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Confident Execution & Delivery',
-    title: 'Confident Execution',
-    subtitle: 'Turning challenging engineering problems into delivered production realities.',
-  },
-  {
-    src: '/passage/passage-10.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Reflection & Continuous Growth',
-    title: 'Mindful Growth',
-    subtitle: 'Grounded focus, thoughtful engineering & continuous self-evolution.',
-  },
-  {
-    src: '/passage/passage-11.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Chess Juara 3 Certificate & Trophy',
-    title: 'Tournament Achievement',
-    subtitle: 'Official certificate & trophy honors in competitive chess leagues.',
-  },
-  {
-    src: '/passage/passage-12.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Juara 3 Liga Catur Junior Kota Batu',
-    title: 'Junior Chess Champion',
-    subtitle: 'Juara 3 Liga Catur Junior 2 Kota Batu — proof of tactical persistence.',
-  },
-  {
-    src: '/passage/passage-13.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Celebrating Victory & Hard Work',
-    title: 'Victory & Grit',
-    subtitle: 'Celebrating the hard-earned milestones from hours of chess preparation.',
-  },
-  {
-    src: '/passage/passage-14.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Authentic Student Life',
-    title: 'Relaxed & Authentic',
-    subtitle: 'Grounded mindset, genuine interactions & clarity of thought.',
-  },
-  {
-    src: '/passage/passage-15.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Discipline & Daily Fuel',
-    title: 'Discipline & Balance',
-    subtitle: 'Staying fueled, energized and prepared for demanding engineering sprints.',
-  },
-  {
-    src: '/passage/passage-16.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Community & Faith at Masjid ASA',
-    title: 'Community & Faith',
-    subtitle: 'Ramadhan Masjid ASA — values, service & cultural connection.',
-  },
-  {
-    src: '/passage/passage-17.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Warmth & Good Humor',
-    title: 'Warmth & Good Humor',
-    subtitle: 'Keeping the spirit lighthearted through long hours of learning.',
-  },
-  {
-    src: '/passage/passage-18.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Heritage & Poise',
-    title: 'Heritage & Poise',
-    subtitle: 'Carrying timeless values of respect, patience and humility.',
-  },
-  {
-    src: '/passage/passage-19.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Nature & Serenity',
-    title: 'Nature & Serenity',
-    subtitle: 'Recharging amidst natural greenery to foster fresh perspectives.',
-  },
-  {
-    src: '/passage/passage-20.jpg',
-    alt: 'Muhammad Abhiraffa Hamizan - Open Arms & Community Service',
-    title: 'Open Arms & Service',
-    subtitle: 'Volunteering with energy, warmth and readiness to help others.',
-  },
-];
-
+/**
+ * Editorial About section matching the minimalist reference layout over the
+ * shared starry canvas: prominent centered `Explore My Story` CTA pill near the
+ * upper-center followed by the monumental `ABOUT ME` display wordmark with an
+ * ambient light-to-dark tonal wave and responsive pointer-tracking illumination.
+ */
 export default function About() {
-  const [isNavigating, setIsNavigating] = React.useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [wordmarkHovered, setWordmarkHovered] = useState(false);
+
+  const wordmarkRef = useRef<HTMLDivElement | null>(null);
+  const pointerTargetRef = useRef({ x: 50, y: 50 });
+  const pointerCurrentRef = useRef({ x: 50, y: 50 });
+  const pointerActiveRef = useRef(false);
+  const rafRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const scheduleSpotUpdate = () => {
+    if (rafRef.current) return;
+
+    const tick = () => {
+      rafRef.current = 0;
+      const el = wordmarkRef.current;
+      if (!el) return;
+
+      const cur = pointerCurrentRef.current;
+      const tgt = pointerTargetRef.current;
+      cur.x += (tgt.x - cur.x) * 0.18;
+      cur.y += (tgt.y - cur.y) * 0.18;
+
+      el.style.setProperty("--about-mx", `${cur.x.toFixed(2)}%`);
+      el.style.setProperty("--about-my", `${cur.y.toFixed(2)}%`);
+
+      if (
+        pointerActiveRef.current &&
+        (Math.abs(tgt.x - cur.x) > 0.08 || Math.abs(tgt.y - cur.y) > 0.08)
+      ) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const handleWordmarkPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    pointerTargetRef.current = { x: xPct, y: yPct };
+    pointerActiveRef.current = true;
+    scheduleSpotUpdate();
+  };
+
+  const handleWordmarkEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      pointerTargetRef.current = { x: xPct, y: yPct };
+      pointerCurrentRef.current = { x: xPct, y: yPct };
+      wordmarkRef.current?.style.setProperty("--about-mx", `${xPct.toFixed(2)}%`);
+      wordmarkRef.current?.style.setProperty("--about-my", `${yPct.toFixed(2)}%`);
+    }
+    pointerActiveRef.current = true;
+    setWordmarkHovered(true);
+  };
+
+  const handleWordmarkLeave = () => {
+    pointerActiveRef.current = false;
+    setWordmarkHovered(false);
+  };
 
   return (
     <section
       id="about"
-      className="relative w-full overflow-hidden bg-black lg:h-screen lg:min-h-[580px] flex items-center justify-center"
+      aria-label="About"
+      className="relative w-full min-h-[82dvh] sm:min-h-[88dvh] flex flex-col justify-between bg-transparent text-[#F5F5F5] px-5 sm:px-8 lg:px-10 pt-28 sm:pt-36 pb-10 sm:pb-12 overflow-x-clip"
     >
-      <div className="relative w-full h-[460px] xs:h-[500px] sm:h-[560px] lg:h-full overflow-hidden">
-        <PassageGallery
-          items={GALLERY_ITEMS}
-          colors={['#C8102E', '#FF4D6D']}
-          backgroundColor="#000000"
-          lanes={5}
-          gap={0.1}
-          radius={0.06}
-          photoFill={0.38}
-          accentFill={0}
-          lineOpacity={0.16}
-          fog={1.05}
-          speed={0.4}
-          boost={1}
-          fov={72}
-          hover={0.8}
-          focusOnClick={true}
-          captions={false}
-          wheel={false}
-          dragScroll={false}
-          interactive={true}
-          className="w-full h-full"
-        />
+      {/* Top breathing space + prominent Explore My Story pill CTA */}
+      <Reveal
+        delay={0.05}
+        className="relative z-10 w-full flex-1 flex items-center justify-center pb-14 sm:pb-20"
+      >
+        <Link
+          href="/story"
+          prefetch={false}
+          onClick={() => setIsNavigating(true)}
+          className="group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#F5F5F5] text-[#0A0A0A] px-9 sm:px-12 py-4 sm:py-[19px] min-h-[56px] sm:min-h-[62px] min-w-[232px] sm:min-w-[268px] text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em] shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_20px_44px_-14px_rgba(0,0,0,0.88)] transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:bg-white hover:scale-[1.035] hover:shadow-[0_0_36px_rgba(255,255,255,0.22)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-4 focus-visible:ring-offset-[#070709] cursor-pointer touch-manipulation select-none"
+        >
+          <span>Explore My Story</span>
+          {isNavigating ? (
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 rounded-full border-2 border-[#0A0A0A] border-t-transparent animate-spin"
+            />
+          ) : (
+            <ArrowRight
+              size={18}
+              strokeWidth={1.9}
+              className="transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:translate-x-1"
+            />
+          )}
+        </Link>
+      </Reveal>
 
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center px-4 sm:px-6 z-20">
-          <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto flex flex-col items-center text-center bg-transparent"
-          >
-            <h2 className="font-display font-bold text-3xl xs:text-4xl sm:text-5xl lg:text-[3.25rem] tracking-tight text-white mb-4 sm:mb-5 drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
-              About Me
-            </h2>
-
-            <Link
-              href="/about"
-              prefetch={true}
-              onClick={() => setIsNavigating(true)}
-              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-accent text-white text-xs sm:text-sm font-semibold tracking-wide shadow-xl shadow-accent/30 hover:bg-accent/90 transition-all duration-300 hover:scale-[1.04] active:scale-[0.98] min-h-[44px] touch-manipulation cursor-pointer"
+      {/* Bottom monumental ABOUT ME wordmark with light-to-dark sweep & interactive spotlight */}
+      <Reveal delay={0.14} className="relative z-10 w-full max-w-[1380px] mx-auto">
+        <div
+          ref={wordmarkRef}
+          onPointerEnter={handleWordmarkEnter}
+          onPointerMove={handleWordmarkPointerMove}
+          onPointerLeave={handleWordmarkLeave}
+          className={cn(
+            "relative w-full flex justify-center select-none transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            wordmarkHovered && "scale-[1.008]"
+          )}
+        >
+          <h2 className="relative inline-block font-display font-bold uppercase tracking-[-0.03em] leading-[0.88] text-[clamp(3.25rem,15.4vw,13.75rem)] whitespace-nowrap text-center">
+            {/* Layer 1: Architectural contour outline ensuring letterforms remain visible across dark troughs */}
+            <span
+              className="block transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                color: "rgba(10, 10, 14, 0.42)",
+                WebkitTextStroke: wordmarkHovered
+                  ? "1.35px rgba(255, 255, 255, 0.42)"
+                  : "1.15px rgba(255, 255, 255, 0.22)",
+              }}
             >
-              <span>Discover more about me</span>
-              {isNavigating ? (
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
-              )}
-            </Link>
-          </motion.div>
+              ABOUT ME
+            </span>
+
+            {/* Layer 2: Ambient light-to-dark metallic tonal sweep */}
+            <span
+              aria-hidden="true"
+              className="about-tonal-sweep pointer-events-none absolute inset-0 block bg-clip-text text-transparent transition-opacity duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                opacity: wordmarkHovered ? 0.48 : 1,
+                WebkitTextStroke: "0px transparent",
+              }}
+            >
+              ABOUT ME
+            </span>
+
+            {/* Layer 3: Refined pointer-following hover illumination */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 block bg-clip-text text-transparent transition-opacity duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                opacity: wordmarkHovered ? 1 : 0,
+                WebkitTextStroke: "0px transparent",
+                backgroundImage:
+                  "radial-gradient(280px circle at var(--about-mx, 50%) var(--about-my, 50%), rgba(255,255,255,0.98) 0%, rgba(226,228,236,0.68) 38%, rgba(148,152,164,0.16) 68%, transparent 86%)",
+              }}
+            >
+              ABOUT ME
+            </span>
+          </h2>
         </div>
-      </div>
+      </Reveal>
+
+      {/* Subtle bottom vignette blending shared starfield into Skills */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"
+      />
     </section>
   );
 }

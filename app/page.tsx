@@ -1,4 +1,5 @@
 import Navbar from "@/components/Navbar";
+import HeroAboutStage from "@/components/HeroAboutStage";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Skills from "@/components/Skills";
@@ -25,8 +26,10 @@ export default function Home() {
     >
       <Navbar />
       <main id="main">
-        <Hero />
-        <About />
+        <HeroAboutStage>
+          <Hero />
+          <About />
+        </HeroAboutStage>
         <Skills />
         <ProjectGallery />
         <Contact />
@@ -34,4 +37,4 @@ export default function Home() {
       <Footer />
     </GyroscopeCursor>
   );
-}
+}

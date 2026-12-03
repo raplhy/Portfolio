@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import Particles from "./Particles";
+import { cn } from "@/lib/utils";
+
+const STAR_COLORS = ["#FFFFFF", "#F8FAFC", "#E2E8F0", "#D4D4D8"];
+
+interface HeroAboutStageProps {
+  children: ReactNode;
+}
+
+/**
+ * Shared seamless editorial stage spanning the Hero (`#top`) and About (`#about`)
+ * sections with a single WebGL2 star-like `<Particles />` canvas fixed to the
+ * viewport via sticky positioning so there is zero seam or canvas reset on scroll.
+ */
+export default function HeroAboutStage({ children }: HeroAboutStageProps) {
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (
+      mq?.matches ||
+      window.scrollY > 40 ||
+      (window.location.hash && window.location.hash !== "#top")
+    ) {
+      setRevealed(true);
+      return;
+    }
+
+    const onReveal = () => setRevealed(true);
+    const onScrollReveal = () => {
+      if (window.scrollY > 40) setRevealed(true);
+    };
+    window.addEventListener("portfolio:hero-revealed", onReveal);
+    window.addEventListener("scroll", onScrollReveal, { passive: true });
+    const fallback = window.setTimeout(() => setRevealed(true), 4200);
+
+    return () => {
+      window.removeEventListener("portfolio:hero-revealed", onReveal);
+      window.removeEventListener("scroll", onScrollReveal);
+      window.clearTimeout(fallback);
+    };
+  }, []);
+
+  return (
+    <div className="relative bg-[#070709]">
+      {/* Single unbroken sticky viewport layer behind Hero + About */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <div
+          className={cn(
+            "sticky top-0 h-[100dvh] min-h-[600px] w-full overflow-hidden transition-opacity duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            revealed ? "opacity-100" : "opacity-0"
+          )}
+        >
+          <Particles
+            particleCount={260}
+            particleSpread={9}
+            speed={0.055}
+            particleColors={STAR_COLORS}
+            particleBaseSize={135}
+            sizeRandomness={1.2}
+            cameraDistance={24}
+            shape="sparkle"
+            glow={0.58}
+            twinkle={0.5}
+            depthOfField={0.14}
+            drift="up"
+            driftSpeed={0.14}
+            opacity={0.9}
+            moveParticlesOnHover={true}
+            hoverEffect="parallax"
+            particleHoverFactor={0.3}
+            clickBurst={false}
+            intro={false}
+            pixelRatio={1.5}
+            className="h-full w-full"
+          />
+        </div>
+      </div>
+
+      {/* Foreground Hero + About sections */}
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
