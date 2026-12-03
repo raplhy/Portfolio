@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -105,12 +106,13 @@ export function Showcase6({
                   className="block relative aspect-square overflow-hidden rounded-lg bg-neutral-800 group/img cursor-pointer"
                 >
                   {item.image && (
-                    <img
+                    <Image
                       src={item.image}
                       alt={item.title || "Project preview"}
-                      loading="lazy"
+                      fill
+                      sizes="(max-width: 640px) 300px, 330px"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover/img:scale-[1.04]"
+                      className="object-cover transition-transform duration-500 ease-out group-hover/img:scale-[1.04]"
                     />
                   )}
                 </a>

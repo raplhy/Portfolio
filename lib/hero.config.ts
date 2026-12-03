@@ -1,7 +1,7 @@
 import { profile } from "./data";
 
 export interface HeroSocialLink {
-  platform: "instagram" | "discord" | "linkedin";
+  platform: "github" | "instagram" | "discord" | "linkedin";
   label: string;
   href: string;
 }
@@ -84,6 +84,7 @@ export const HERO_CONFIG: HeroConfig = {
   timezone: "Asia/Jakarta",
   clockFormat24h: true,
   socialLinks: [
+    { platform: "github", label: "GitHub", href: profile.github },
     { platform: "instagram", label: "Instagram", href: profile.instagram },
     { platform: "discord", label: "Discord", href: profile.discord },
     { platform: "linkedin", label: "LinkedIn", href: profile.linkedin },

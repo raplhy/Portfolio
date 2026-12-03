@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { markInternalRouteNavigation } from "@/lib/preloader-state";
 import Reveal from "./Reveal";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +103,10 @@ export default function About() {
         <Link
           href="/story"
           prefetch={false}
-          onClick={() => setIsNavigating(true)}
+          onClick={() => {
+            markInternalRouteNavigation();
+            setIsNavigating(true);
+          }}
           className="group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#F5F5F5] text-[#0A0A0A] px-9 sm:px-12 py-4 sm:py-[19px] min-h-[56px] sm:min-h-[62px] min-w-[232px] sm:min-w-[268px] text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em] shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_20px_44px_-14px_rgba(0,0,0,0.88)] transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:bg-white hover:scale-[1.035] hover:shadow-[0_0_36px_rgba(255,255,255,0.22)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-4 focus-visible:ring-offset-[#070709] cursor-pointer touch-manipulation select-none"
         >
           <span>Explore My Story</span>

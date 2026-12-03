@@ -14,6 +14,13 @@ import { usePathname } from "next/navigation";
 import PillNav, { type PillNavItem } from "@/components/PillNav";
 import { HERO_CONFIG } from "@/lib/hero.config";
 import {
+  applyPendingRouteScrollSnap,
+  markInternalRouteNavigation,
+  useIsomorphicLayoutEffect,
+} from "@/lib/preloader-state";
+import {
+  getActiveHomeSectionHref,
+  getHeroNavTransitionState,
   PILL_NAV_ITEMS,
   subscribeHeroNavTransition,
   subscribeHomeActiveHref,
@@ -26,11 +33,20 @@ type RouterLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
 
 /**
  * Adapter around Next.js `<Link>` so `<PillNav>` navigates client-side
- * without full page reloads across `/` and `/about`.
+ * without full page reloads across `/` and `/about` or `/story`.
  */
 const PillNavRouterLink = forwardRef<HTMLAnchorElement, RouterLinkProps>(
-  function PillNavRouterLink({ href = "/", ...rest }, ref) {
-    return <Link ref={ref} href={href} {...rest} />;
+  function PillNavRouterLink({ href = "/", onClick, ...rest }, ref) {
+    const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+      if (href === "/") {
+        markInternalRouteNavigation();
+      } else if (href.startsWith("/#")) {
+        markInternalRouteNavigation(href.slice(2));
+      }
+      onClick?.(event);
+    };
+
+    return <Link ref={ref} href={href} onClick={handleClick} {...rest} />;
   }
 );
 
@@ -39,6 +55,7 @@ export default function FloatingPillNav() {
   const isHome = pathname === "/";
 
   const [visible, setVisible] = useState(!isHome);
+  const [instantSync, setInstantSync] = useState(false);
   const [homeActiveHref, setHomeActiveHref] = useState("/");
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -50,20 +67,40 @@ export default function FloatingPillNav() {
     return () => mq?.removeEventListener?.("change", syncReduced);
   }, []);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!isHome) {
+      setInstantSync(false);
       setVisible(true);
       return;
     }
 
-    const unsubNav = subscribeHeroNavTransition(({ pillNavShouldShow }) => {
-      setVisible(pillNavShouldShow);
+    const snappedId = applyPendingRouteScrollSnap();
+    const { pillNavShouldShow } = getHeroNavTransitionState();
+    const initialHref = getActiveHomeSectionHref();
+
+    if (snappedId || pillNavShouldShow) {
+      setInstantSync(true);
+      setVisible(true);
+      setHomeActiveHref(snappedId ? `/#${snappedId}` : initialHref);
+    } else {
+      setInstantSync(false);
+      setVisible(false);
+      setHomeActiveHref(initialHref);
+    }
+
+    const releaseFrame = window.requestAnimationFrame(() => {
+      setInstantSync(false);
+    });
+
+    const unsubNav = subscribeHeroNavTransition(({ pillNavShouldShow: next }) => {
+      setVisible(next);
     });
     const unsubSection = subscribeHomeActiveHref((nextHref) => {
       setHomeActiveHref(nextHref);
     });
 
     return () => {
+      window.cancelAnimationFrame(releaseFrame);
       unsubNav();
       unsubSection();
     };
@@ -75,12 +112,22 @@ export default function FloatingPillNav() {
       _index: number,
       event: ReactMouseEvent<HTMLElement>
     ) => {
-      if (!isHome || !item.href) return;
+      if (!item.href) return;
+
+      if (!isHome) {
+        if (item.href === "/") {
+          markInternalRouteNavigation();
+        } else if (item.href.startsWith("/#")) {
+          markInternalRouteNavigation(item.href.slice(2));
+        }
+        return;
+      }
 
       const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
 
       if (item.href === "/") {
         event.preventDefault();
+        markInternalRouteNavigation();
         setHomeActiveHref("/");
         window.scrollTo({ top: 0, behavior });
         if (window.location.hash) {
@@ -94,6 +141,7 @@ export default function FloatingPillNav() {
         const target = document.getElementById(targetId);
         if (target) {
           event.preventDefault();
+          markInternalRouteNavigation(targetId);
           setHomeActiveHref(item.href);
           target.scrollIntoView({ behavior, block: "start" });
           window.history.replaceState(null, "", item.href);
@@ -103,7 +151,8 @@ export default function FloatingPillNav() {
     [isHome, reducedMotion]
   );
 
-  const visibilityDelay = reducedMotion
+  const disableTransition = reducedMotion || instantSync;
+  const visibilityDelay = disableTransition
     ? "0ms, 0ms, 0ms"
     : !isHome
       ? "0ms, 0ms, 0ms"
@@ -119,7 +168,7 @@ export default function FloatingPillNav() {
       style={{
         visibility: visible ? "visible" : "hidden",
         transitionProperty: "opacity, transform, visibility",
-        transitionDuration: reducedMotion
+        transitionDuration: disableTransition
           ? "0ms, 0ms, 0ms"
           : visible
             ? "520ms, 520ms, 0ms"

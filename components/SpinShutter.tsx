@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, {
   forwardRef,
   useEffect,
@@ -1843,10 +1844,13 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
             }}
           >
             {safeItems.slice(0, 8).map((it, idx) => (
-              <img
+              <NextImage
                 key={`${it.src}-${idx}`}
                 src={it.src}
                 alt={it.alt ?? ""}
+                width={96}
+                height={Math.max(1, Math.round(96 / (aspect || 1)))}
+                unoptimized
                 style={{
                   width: 96,
                   height: 96 / (aspect || 1),

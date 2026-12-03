@@ -56,12 +56,6 @@ body {
   overflow-x: clip;
 }
 
-@media (max-width: 767px) {
-  body {
-    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 ::selection {
   background: var(--accent-tint);
   color: var(--accent-strong);
@@ -107,16 +101,6 @@ main .border-t.border-hairline {
 }
 
 nav.border-t.border-hairline {
-  border-top-width: 0 !important;
-}
-
-footer.border-t.border-hairline {
-  border-top-width: 1px !important;
-  border-top-style: solid !important;
-  border-top-color: var(--hairline) !important;
-}
-
-footer .border-t.border-hairline {
   border-top-width: 0 !important;
 }
 
@@ -207,8 +191,4 @@ footer .border-t.border-hairline {
 .rh-draw-h3 {
   animation-duration: 680ms;
   animation-delay: 2320ms;
-}
-
-footer {
-  border-top: 1px solid var(--hairline);
 }

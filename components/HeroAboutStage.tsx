@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  applyPendingRouteScrollSnap,
+  shouldSkipHeroPreloader,
+  useIsomorphicLayoutEffect,
+} from "@/lib/preloader-state";
 import Particles from "./Particles";
 import { cn } from "@/lib/utils";
 
@@ -18,13 +23,10 @@ interface HeroAboutStageProps {
 export default function HeroAboutStage({ children }: HeroAboutStageProps) {
   const [revealed, setRevealed] = useState(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (
-      mq?.matches ||
-      window.scrollY > 40 ||
-      (window.location.hash && window.location.hash !== "#top")
-    ) {
+  useIsomorphicLayoutEffect(() => {
+    applyPendingRouteScrollSnap();
+
+    if (shouldSkipHeroPreloader()) {
       setRevealed(true);
       return;
     }

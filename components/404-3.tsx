@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
+import { markInternalRouteNavigation } from "@/lib/preloader-state";
 import { cn } from "@/lib/utils";
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
@@ -95,7 +96,13 @@ export function FourZeroFour3({
           <Link
             href={homeUrl}
             prefetch={true}
-            onClick={() => setIsNavigating(true)}
+            onClick={() => {
+              const targetId = homeUrl.startsWith("/#")
+                ? homeUrl.slice(2)
+                : undefined;
+              markInternalRouteNavigation(targetId);
+              setIsNavigating(true);
+            }}
             className="mt-6 sm:mt-8 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-white text-neutral-900 font-semibold text-sm hover:bg-neutral-200 transition-colors duration-200 shadow-lg hover:shadow-white/10 min-h-[44px] touch-manipulation cursor-pointer"
           >
             {isNavigating ? (

@@ -586,6 +586,8 @@ export default function ScrollMask({
               style={maskBaseStyle}
             >
               {src && (
+                // Imperative DOM ref needed by scroll mask zoom calculations
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   ref={imgRef}
                   src={src}

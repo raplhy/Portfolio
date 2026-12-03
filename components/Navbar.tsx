@@ -4,8 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { FaDiscord, FaInstagram, FaLinkedin } from "react-icons/fa6";
+import { FaDiscord, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa6";
 import { HERO_CONFIG, type HeroSocialLink } from "@/lib/hero.config";
+import {
+  applyPendingRouteScrollSnap,
+  markInternalRouteNavigation,
+  shouldSkipHeroPreloader,
+  useIsomorphicLayoutEffect,
+} from "@/lib/preloader-state";
 import { subscribeHeroNavTransition } from "@/lib/scroll-nav";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +30,8 @@ function formatLocalTime(timezone: string, hour24: boolean): string {
 
 function SocialIcon({ platform }: { platform: HeroSocialLink["platform"] }) {
   switch (platform) {
+    case "github":
+      return <FaGithub size={21} aria-hidden="true" />;
     case "instagram":
       return <FaInstagram size={21} aria-hidden="true" />;
     case "discord":
@@ -51,15 +59,15 @@ export default function Navbar() {
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!isHome) {
       setHeroRevealed(true);
       return;
     }
 
-    const reducedMotion =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (reducedMotion || window.scrollY > 40 || (window.location.hash && window.location.hash !== "#top")) {
+    applyPendingRouteScrollSnap();
+
+    if (shouldSkipHeroPreloader()) {
       setHeroRevealed(true);
       return;
     }
@@ -76,7 +84,10 @@ export default function Navbar() {
 
   const handleLogoClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {
-      if (!isHome) return;
+      if (!isHome) {
+        markInternalRouteNavigation();
+        return;
+      }
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: "smooth" });
       window.history.pushState(null, "", "#top");
@@ -84,7 +95,7 @@ export default function Navbar() {
     [isHome]
   );
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!isHome) return;
 
     let rafId = 0;

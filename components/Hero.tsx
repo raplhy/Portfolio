@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { HERO_CONFIG } from "@/lib/hero.config";
+import {
+  applyPendingRouteScrollSnap,
+  markPreloaderCompleted,
+  shouldSkipHeroPreloader,
+  useIsomorphicLayoutEffect,
+} from "@/lib/preloader-state";
 import PixelPortraitCanvas from "./PixelPortraitCanvas";
 import PreloaderLogoDraw from "./PreloaderLogoDraw";
 import SignatureOverlay from "./SignatureOverlay";
@@ -21,15 +27,15 @@ export default function Hero() {
   const isRevealed = stage === "handoff" || stage === "settled";
   const isHandoff = stage === "handoff";
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const prefersReduced = mq?.matches ?? false;
     setReducedMotion(prefersReduced);
 
-    const hasSectionHash =
-      Boolean(window.location.hash) && window.location.hash !== "#top";
+    applyPendingRouteScrollSnap();
 
-    if (prefersReduced || hasSectionHash || window.scrollY > 40) {
+    if (shouldSkipHeroPreloader()) {
+      markPreloaderCompleted();
       setStage("settled");
       setPreloaderMounted(false);
       window.dispatchEvent(new CustomEvent("portfolio:hero-revealed"));
@@ -41,11 +47,13 @@ export default function Hero() {
     }, 3000);
 
     const handoffTimer = window.setTimeout(() => {
+      markPreloaderCompleted();
       setStage("handoff");
       window.dispatchEvent(new CustomEvent("portfolio:hero-revealed"));
     }, 3420);
 
     const settledTimer = window.setTimeout(() => {
+      markPreloaderCompleted();
       setStage("settled");
       setPreloaderMounted(false);
     }, 4220);
