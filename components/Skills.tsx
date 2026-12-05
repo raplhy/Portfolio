@@ -55,9 +55,9 @@ export default function Skills() {
   return (
     <section
       id="skills"
-      className="relative border-t border-hairline overflow-hidden py-12 sm:py-16 lg:py-0 lg:h-screen lg:min-h-[580px] flex flex-col justify-center items-center"
+      className="relative bg-transparent overflow-hidden py-12 sm:py-16 lg:py-0 lg:h-screen lg:min-h-[580px] flex flex-col justify-center items-center"
     >
-      <div className="max-w-content mx-auto px-4 sm:px-6 md:px-7 max-w-full w-full my-auto flex flex-col items-center">
+      <div className="relative z-10 max-w-content mx-auto px-4 sm:px-6 md:px-7 max-w-full w-full my-auto flex flex-col items-center">
         <Reveal delay={0.05} className="w-full">
           <div
             className="relative w-full max-w-full h-[420px] xs:h-[480px] md:h-[520px] lg:h-[580px] overflow-hidden flex items-center justify-center select-none"
@@ -76,7 +76,7 @@ export default function Skills() {
               scale={1.05}
               cluster={1}
               spread={0.65}
-              speed={0.7}
+              speed={0.9}
               draggable={true}
               wheel={false}
               pauseOnHover={true}
@@ -92,6 +92,12 @@ export default function Skills() {
           </div>
         </Reveal>
       </div>
+
+      {/* Seamless fade from shared starfield into lower dark sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"
+      />
     </section>
   );
 }

@@ -516,6 +516,9 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
       let captionOpacity = 0;
       let lastAppliedOpacity = -1;
       let isHovered = false;
+      let isHoverResumeDelayed = false;
+      let hoverResumeTimer: number | null = null;
+      let pointerDownHitSlot: number | null = null;
       let wakeUntil = 0;
       let dragReleaseTime = 0;
       let wasDragged = false;
@@ -809,6 +812,41 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
         wakeUntil = Math.max(wakeUntil, performance.now() / 1000 + duration);
       };
 
+      const clearHoverResumeTimer = () => {
+        if (hoverResumeTimer !== null) {
+          win.clearTimeout(hoverResumeTimer);
+          hoverResumeTimer = null;
+        }
+        isHoverResumeDelayed = false;
+      };
+
+      const scheduleHoverResume = () => {
+        clearHoverResumeTimer();
+        isHoverResumeDelayed = true;
+        hoverResumeTimer = win.setTimeout(() => {
+          hoverResumeTimer = null;
+          isHoverResumeDelayed = false;
+          if (!isDestroyed) {
+            lastFrameTime = 0;
+            requestRender();
+          }
+        }, 500);
+      };
+
+      const openItemLink = (item: SpinShutterItem, itemIdx: number) => {
+        if (callbacksRef.current.onSelect) {
+          callbacksRef.current.onSelect(item, itemIdx);
+          return;
+        }
+        if (item.href) {
+          if (/^https?:\/\//i.test(item.href)) {
+            win.open(item.href, "_blank", "noopener,noreferrer");
+          } else {
+            win.location.assign(item.href);
+          }
+        }
+      };
+
       const animateThetaTo = (target: number, damping = 0.95) => {
         if (targetTheta === null) {
           thetaSpeed = thetaVelocity;
@@ -902,7 +940,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
 
         const p = propsRef.current;
         const dt =
-          lastFrameTime && time - lastFrameTime < 100
+          lastFrameTime && time - lastFrameTime < 250
             ? Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.05)
             : 1 / 60;
         lastFrameTime = time;
@@ -1128,8 +1166,9 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
 
         // Continuous spin calculation
         const targetRpm = ((p.speed ?? 1.2) * TAU) / 60;
-        const isInteracting =
-          Boolean(dragInfo) || (Boolean(p.pauseOnHover) && isHovered);
+        const isHoverHalted =
+          Boolean(p.pauseOnHover) && (isHovered || isHoverResumeDelayed);
+        const isInteracting = Boolean(dragInfo) || isHoverHalted;
         const isPaused =
           Boolean(p.paused) ||
           Boolean(p.held) ||
@@ -1139,9 +1178,10 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           isInteracting || selectedSlot !== null || nowSec < wakeUntil;
         const targetSpinSpeed = isPaused || shouldHalt ? 0 : 1;
 
+        const spinTau =
+          targetSpinSpeed > spinProgress ? 0.24 : isHoverHalted ? 0.06 : 0.28;
         spinProgress +=
-          (targetSpinSpeed - spinProgress) *
-          (1 - Math.exp(-dt / (targetSpinSpeed > spinProgress ? 1.1 : 0.35)));
+          (targetSpinSpeed - spinProgress) * (1 - Math.exp(-dt / spinTau));
 
         if (Math.abs(targetSpinSpeed - spinProgress) > 0.001) {
           needsNextFrame = true;
@@ -1183,7 +1223,8 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           }
         } else if (introState === "done") {
           const stepVel = targetRpm * spinProgress;
-          thetaVelocity += (stepVel - thetaVelocity) * (1 - Math.exp(-dt / 0.9));
+          const velTau = isHoverHalted ? 0.05 : 0.18;
+          thetaVelocity += (stepVel - thetaVelocity) * (1 - Math.exp(-dt / velTau));
           if (Math.abs(thetaVelocity - stepVel) < 1e-5) {
             thetaVelocity = stepVel;
           }
@@ -1447,8 +1488,9 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
       const onPointerMove = (e: PointerEvent) => {
         const p = propsRef.current;
         if (e.pointerType !== "touch" && !dragInfo) {
-          const hit = pickCardAt(e.clientX, e.clientY, 36);
+          const hit = pickCardAt(e.clientX, e.clientY, 18);
           if (hit !== null) {
+            clearHoverResumeTimer();
             isHovered = true;
             if (hit !== hoveredSlot) {
               hoveredSlot = hit;
@@ -1457,7 +1499,12 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
               container.style.cursor = "pointer";
             }
           } else {
-            isHovered = false;
+            if (isHovered) {
+              isHovered = false;
+              if (p.pauseOnHover) {
+                scheduleHoverResume();
+              }
+            }
             hoveredSlot = null;
             if (container.style.cursor !== "") {
               container.style.cursor = "";
@@ -1469,12 +1516,14 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           const dx = e.clientX - dragInfo.x;
           const dy = dragInfo.y - e.clientY;
 
-          if (!dragInfo.moved && Math.hypot(dx, dy) > 6 && p.draggable) {
+          if (!dragInfo.moved && Math.hypot(dx, dy) > 8 && p.draggable) {
             dragInfo.moved = true;
+            pointerDownHitSlot = null;
             targetTheta = null;
             selectedSlot = null;
             hoveredSlot = null;
             thetaVelocity = 0;
+            clearHoverResumeTimer();
             container.style.cursor = "grabbing";
             try {
               canvasWrap.setPointerCapture(e.pointerId);
@@ -1510,6 +1559,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
       const onPointerDown = (e: PointerEvent) => {
         if (!e.isPrimary || e.button > 0) return;
         wasClickSuppressed = false;
+        pointerDownHitSlot = pickCardAt(e.clientX, e.clientY, 16);
         dragInfo = {
           id: e.pointerId,
           x: e.clientX,
@@ -1518,7 +1568,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           moved: false,
           samples: [{ t: performance.now(), v: theta }],
         };
-        wakeAnimation();
         requestRender();
       };
 
@@ -1536,6 +1585,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
 
         if (currentDrag.moved) {
           wasClickSuppressed = true;
+          pointerDownHitSlot = null;
           const now = performance.now();
           const validSamples = currentDrag.samples.filter(
             (s) => now - s.t < 110
@@ -1561,53 +1611,70 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
             ? 0
             : clamp(launchVelocity, -5, 5);
           targetTheta = null;
-          const hit = pickCardAt(e.clientX, e.clientY, 36);
-          isHovered = hit !== null;
-          hoveredSlot = hit;
-          container.style.cursor = hit !== null ? "pointer" : "";
-          wakeAnimation();
+          if (e.pointerType !== "touch") {
+            const hit = pickCardAt(e.clientX, e.clientY, 18);
+            isHovered = hit !== null;
+            if (isHovered) clearHoverResumeTimer();
+            hoveredSlot = hit;
+            container.style.cursor = hit !== null ? "pointer" : "";
+          } else {
+            isHovered = false;
+            hoveredSlot = null;
+            clearHoverResumeTimer();
+            container.style.cursor = "";
+          }
         }
         requestRender();
       };
 
       const onClick = (e: MouseEvent) => {
+        if (e.button !== 0) return;
+        const downHit = pointerDownHitSlot;
+        pointerDownHitSlot = null;
+
         if (wasClickSuppressed) {
           wasClickSuppressed = false;
           return;
         }
 
-        const hit = pickCardAt(e.clientX, e.clientY);
+        const hit = pickCardAt(e.clientX, e.clientY, 16) ?? downHit;
         if (hit === null) {
-          if (selectedSlot !== null) releaseSlot();
           return;
         }
 
-        const isDirectCenter =
-          Math.abs(normalizeAngle(cardSlots[hit].phi)) < 0.06;
-        if (hit === selectedSlot && isDirectCenter) {
-          const itemIdx = wrapIndex(hit);
-          const item = itemsRef.current[itemIdx];
-          if (item) {
-            callbacksRef.current.onSelect?.(item, itemIdx);
-            if (item.href) window.location.assign(item.href);
-          }
-        } else {
-          focusSlot(hit);
+        const itemIdx = wrapIndex(hit);
+        const item = itemsRef.current[itemIdx];
+        if (item) {
+          openItemLink(item, itemIdx);
         }
       };
 
-      const onPointerLeave = (e: PointerEvent) => {
-        if (dragInfo && dragInfo.id === e.pointerId) return;
-        isHovered = false;
+      const resetHoverWithDelay = () => {
+        pointerDownHitSlot = null;
+        if (isHovered) {
+          isHovered = false;
+          if (propsRef.current.pauseOnHover) {
+            scheduleHoverResume();
+          }
+        }
         hoveredSlot = null;
         container.style.cursor = "";
         if (selectedSlot !== null) {
           selectedSlot = null;
-          wakeAnimation(1.6);
-        } else {
-          wakeAnimation(0.6);
         }
         requestRender();
+      };
+
+      const onPointerLeave = (e: PointerEvent) => {
+        if (dragInfo && dragInfo.id === e.pointerId) return;
+        resetHoverWithDelay();
+      };
+
+      const onWindowBlur = () => {
+        if (dragInfo) {
+          dragInfo = null;
+        }
+        resetHoverWithDelay();
       };
 
       const onWheel = (e: WheelEvent) => {
@@ -1652,8 +1719,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           const itemIdx = wrapIndex(targetSlot);
           const item = itemsRef.current[itemIdx];
           if (item) {
-            callbacksRef.current.onSelect?.(item, itemIdx);
-            if (item.href) window.location.assign(item.href);
+            openItemLink(item, itemIdx);
           }
         } else if (e.key === "Escape" && selectedSlot !== null) {
           e.preventDefault();
@@ -1669,6 +1735,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
       canvasWrap.addEventListener("click", onClick);
       canvasWrap.addEventListener("wheel", onWheel, { passive: false });
       container.addEventListener("keydown", onKeyDown);
+      win.addEventListener("blur", onWindowBlur);
 
       const resizeObserver = new ResizeObserver(() => {
         if (resizeRenderer()) requestRender();
@@ -1747,6 +1814,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
         },
         destroy: () => {
           isDestroyed = true;
+          clearHoverResumeTimer();
           if (rafId) cancelAnimationFrame(rafId);
           intersectionObserver?.disconnect();
           resizeObserver.disconnect();
@@ -1758,6 +1826,7 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           canvasWrap.removeEventListener("click", onClick);
           canvasWrap.removeEventListener("wheel", onWheel);
           container.removeEventListener("keydown", onKeyDown);
+          win.removeEventListener("blur", onWindowBlur);
           container.style.cursor = "";
           canvas.removeEventListener("webglcontextlost", onContextLost);
           canvas.removeEventListener("webglcontextrestored", onContextRestored);
@@ -1843,22 +1912,43 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
               gap: 12,
             }}
           >
-            {safeItems.slice(0, 8).map((it, idx) => (
-              <NextImage
-                key={`${it.src}-${idx}`}
-                src={it.src}
-                alt={it.alt ?? ""}
-                width={96}
-                height={Math.max(1, Math.round(96 / (aspect || 1)))}
-                unoptimized
-                style={{
-                  width: 96,
-                  height: 96 / (aspect || 1),
-                  objectFit: "cover",
-                  borderRadius: radius,
-                }}
-              />
-            ))}
+            {safeItems.slice(0, 8).map((it, idx) => {
+              const imgEl = (
+                <NextImage
+                  src={it.src}
+                  alt={it.alt ?? ""}
+                  width={96}
+                  height={Math.max(1, Math.round(96 / (aspect || 1)))}
+                  unoptimized
+                  style={{
+                    width: 96,
+                    height: 96 / (aspect || 1),
+                    objectFit: "cover",
+                    borderRadius: radius,
+                  }}
+                />
+              );
+              if (!it.href) {
+                return (
+                  <span key={`${it.src}-${idx}`} className="inline-block">
+                    {imgEl}
+                  </span>
+                );
+              }
+              const isExternal = /^https?:\/\//i.test(it.href);
+              return (
+                <a
+                  key={`${it.src}-${idx}`}
+                  href={it.href}
+                  target={isExternal ? "_blank" : undefined}
+                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  aria-label={it.title ?? it.alt ?? "Open link"}
+                  className="inline-block"
+                >
+                  {imgEl}
+                </a>
+              );
+            })}
           </div>
         ) : null}
 

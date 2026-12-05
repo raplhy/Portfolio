@@ -14,8 +14,8 @@ export default function Home() {
         <HeroAboutStage>
           <Hero />
           <About />
+          <Skills />
         </HeroAboutStage>
-        <Skills />
         <ProjectGallery />
         <Contact />
       </main>

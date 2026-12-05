@@ -179,12 +179,6 @@ export default function About() {
           </h2>
         </div>
       </Reveal>
-
-      {/* Subtle bottom vignette blending shared starfield into Skills */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"
-      />
     </section>
   );
 }

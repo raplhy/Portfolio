@@ -16,9 +16,9 @@ interface HeroAboutStageProps {
 }
 
 /**
- * Shared seamless editorial stage spanning the Hero (`#top`) and About (`#about`)
- * sections with a single WebGL2 star-like `<Particles />` canvas fixed to the
- * viewport via sticky positioning so there is zero seam or canvas reset on scroll.
+ * Shared seamless editorial stage spanning Hero (`#top`), About (`#about`),
+ * and Skills (`#skills`) with a single WebGL2 star-like `<Particles />` canvas
+ * fixed to the viewport via sticky positioning so transitions stay seamless.
  */
 export default function HeroAboutStage({ children }: HeroAboutStageProps) {
   const [revealed, setRevealed] = useState(false);
@@ -48,7 +48,7 @@ export default function HeroAboutStage({ children }: HeroAboutStageProps) {
 
   return (
     <div className="relative bg-[#070709]">
-      {/* Single unbroken sticky viewport layer behind Hero + About */}
+      {/* Single unbroken sticky viewport layer behind Hero, About, and Skills */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <div
           className={cn(
@@ -59,21 +59,21 @@ export default function HeroAboutStage({ children }: HeroAboutStageProps) {
           <Particles
             particleCount={260}
             particleSpread={9}
-            speed={0.055}
+            speed={0.058}
             particleColors={STAR_COLORS}
             particleBaseSize={135}
-            sizeRandomness={1.2}
+            sizeRandomness={1.25}
             cameraDistance={24}
             shape="sparkle"
             glow={0.58}
-            twinkle={0.5}
+            twinkle={0.56}
             depthOfField={0.14}
             drift="up"
-            driftSpeed={0.14}
+            driftSpeed={0.16}
             opacity={0.9}
             moveParticlesOnHover={true}
             hoverEffect="parallax"
-            particleHoverFactor={0.3}
+            particleHoverFactor={0.34}
             clickBurst={false}
             intro={false}
             pixelRatio={1.5}
@@ -82,7 +82,7 @@ export default function HeroAboutStage({ children }: HeroAboutStageProps) {
         </div>
       </div>
 
-      {/* Foreground Hero + About sections */}
+      {/* Foreground Hero, About, and Skills sections */}
       <div className="relative z-10">{children}</div>
     </div>
   );
