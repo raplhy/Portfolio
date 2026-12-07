@@ -9,6 +9,7 @@ import { HERO_CONFIG, type HeroSocialLink } from "@/lib/hero.config";
 import {
   applyPendingRouteScrollSnap,
   markInternalRouteNavigation,
+  MAX_PRELOADER_FALLBACK_MS,
   shouldSkipHeroPreloader,
   useIsomorphicLayoutEffect,
 } from "@/lib/preloader-state";
@@ -74,7 +75,7 @@ export default function Navbar() {
 
     const onReveal = () => setHeroRevealed(true);
     window.addEventListener("portfolio:hero-revealed", onReveal);
-    const fallback = window.setTimeout(() => setHeroRevealed(true), 4200);
+    const fallback = window.setTimeout(() => setHeroRevealed(true), MAX_PRELOADER_FALLBACK_MS);
 
     return () => {
       window.removeEventListener("portfolio:hero-revealed", onReveal);
@@ -157,7 +158,6 @@ export default function Navbar() {
           />
         </Link>
 
-        {/* Desktop & Tablet editorial metadata + top-right social links */}
         <div className="hidden md:grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-8 lg:gap-14 flex-1 max-w-[78%] lg:max-w-[76%] ml-auto text-[11px] lg:text-[12px] leading-[1.4]">
           <div className="min-w-0">
             <p className="text-[#787878] font-normal">{HERO_CONFIG.roleLabel}</p>
@@ -191,7 +191,6 @@ export default function Navbar() {
           </nav>
         </div>
 
-        {/* Mobile compact clock + social icons */}
         <div className="flex md:hidden items-center gap-4">
           {localTime && (
             <span className="text-[11px] text-[#8A8A8A] tabular-nums">

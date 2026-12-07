@@ -3,6 +3,8 @@ import { Space_Grotesk, Inter, JetBrains_Mono, Instrument_Serif } from "next/fon
 import "./globals.css";
 import { profile } from "@/lib/data";
 import FloatingPillNav from "@/components/FloatingPillNav";
+import PageTransition from "@/components/PageTransition";
+import SharedGalaxyBackground from "@/components/SharedGalaxyBackground";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -56,7 +58,7 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable}`}
     >
-      <body className="font-body text-[16px] leading-relaxed">
+      <body className="font-body text-[16px] leading-relaxed bg-[#070709]">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:bg-ink focus:text-bg focus:px-4 focus:py-2 focus:rounded-s"
@@ -64,9 +66,10 @@ export default function RootLayout({
           Skip to content
         </a>
 
+        <SharedGalaxyBackground />
         <FloatingPillNav />
 
-        {children}
+        <PageTransition>{children}</PageTransition>
       </body>
     </html>
   );

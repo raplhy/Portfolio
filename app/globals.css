@@ -164,31 +164,31 @@ nav.border-t.border-hairline {
 }
 
 .rh-draw-r1 {
-  animation-duration: 540ms;
+  animation-duration: 240ms;
   animation-delay: 0ms;
 }
 
 .rh-draw-r2 {
-  animation-duration: 820ms;
-  animation-delay: 360ms;
+  animation-duration: 320ms;
+  animation-delay: 140ms;
 }
 
 .rh-draw-r3 {
-  animation-duration: 640ms;
-  animation-delay: 980ms;
+  animation-duration: 260ms;
+  animation-delay: 360ms;
 }
 
 .rh-draw-h1 {
-  animation-duration: 640ms;
-  animation-delay: 1520ms;
+  animation-duration: 260ms;
+  animation-delay: 540ms;
 }
 
 .rh-draw-h2 {
-  animation-duration: 440ms;
-  animation-delay: 2000ms;
+  animation-duration: 200ms;
+  animation-delay: 720ms;
 }
 
 .rh-draw-h3 {
-  animation-duration: 680ms;
-  animation-delay: 2320ms;
+  animation-duration: 280ms;
+  animation-delay: 860ms;
 }

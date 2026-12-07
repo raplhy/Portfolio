@@ -33,6 +33,7 @@ interface PixelPortraitCanvasProps {
   src: string;
   secondarySrcs?: readonly string[];
   revealed: boolean;
+  onReady?: () => void;
   className?: string;
 }
 
@@ -112,14 +113,17 @@ export default function PixelPortraitCanvas({
   src,
   secondarySrcs = SECONDARY_MOSAIC_PHOTOS,
   revealed,
+  onReady,
   className = "",
 }: PixelPortraitCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const revealedRef = useRef(revealed);
+  const onReadyRef = useRef(onReady);
   const startEnterRef = useRef<(() => void) | null>(null);
   const hasEnteredRef = useRef(false);
 
   revealedRef.current = revealed;
+  onReadyRef.current = onReady;
 
   useEffect(() => {
     if (!revealed || hasEnteredRef.current) return;
@@ -214,7 +218,6 @@ export default function PixelPortraitCanvas({
       octx.drawImage(loadedImg, 0, 0, cols, rows);
       const { data } = octx.getImageData(0, 0, cols, rows);
 
-      // Soft dark bust silhouette placed behind tiles so background signature cleanly recedes behind head
       const silOff = document.createElement("canvas");
       silOff.width = cols;
       silOff.height = rows;
@@ -260,7 +263,6 @@ export default function PixelPortraitCanvas({
           const rawLuma = (0.299 * cr + 0.587 * cg + 0.114 * cb) / 255;
           const rnd = hash2d(c, r);
 
-          // Chiaroscuro spotlight preserving both eyes, dimpled smile, and dark peci texture
           const dx = (xn - 0.51) / 0.38;
           const dy = (yn - 0.42) / 0.38;
           const faceSpot = Math.exp(-(dx * dx * 0.7 + dy * dy * 0.52));
@@ -276,7 +278,6 @@ export default function PixelPortraitCanvas({
           }
 
           const perimeter = 0.5 + 0.5 * faceSpot;
-          // Soft highlight compression so lit right cheek & eye contours stay detailed for secondary photo tiles
           const rawToned = lifted * (0.68 + 0.66 * faceSpot) * sideKey * perimeter;
           let toned = (rawToned / (0.94 + rawToned * 0.46)) * ca;
 
@@ -290,7 +291,6 @@ export default function PixelPortraitCanvas({
         }
       }
 
-      // Distribute secondary photos evenly (~5% each across 20 photos) via hashed rank
       const patchCount = secondaryPatches.length;
       const photoAssign = new Int32Array(candidates.length);
       if (patchCount > 0) {
@@ -304,7 +304,6 @@ export default function PixelPortraitCanvas({
         }
       }
 
-      // Bake sharp photo-mosaic tiles into a single offscreen atlas canvas
       const maxTilePx = Math.max(3, cell - 2);
       const slotPitch = maxTilePx + 1;
       const atlasCols = Math.max(1, Math.ceil(Math.sqrt(candidates.length)));
@@ -423,7 +422,6 @@ export default function PixelPortraitCanvas({
       const scatter = scrollProgress;
       const scatterEased = scatter * scatter;
 
-      // Soft dark bust silhouette behind mosaic tiles so signature sweeps cleanly behind head
       if (silhouetteCanvas && drawRect.w > 0 && drawRect.h > 0) {
         const silProgress = reducedMotion ? 1 : clamp((elapsed - 0.35) / 0.9, 0, 1);
         const silAlpha = silProgress * (1 - clamp(scatter * 1.45, 0, 1));
@@ -543,29 +541,21 @@ export default function PixelPortraitCanvas({
       ensureRunning();
     };
 
-    // Load main portrait
-    const mainImg = new Image();
-    mainImg.crossOrigin = "anonymous";
-    mainImg.onload = () => {
-      if (disposed) return;
-      loadedImg = mainImg;
-      buildPortraitSamples();
-      if (revealedRef.current) {
-        hasEnteredRef.current = true;
-        animStartTime = performance.now() / 1000;
-      }
-      ensureRunning();
-    };
-    mainImg.src = src;
+    let idleHandle: number | null = null;
+    let fallbackTimeout: number | null = null;
+    let secondaryStarted = false;
 
-    // Preload all secondary photos concurrently and rebuild atlas cleanly once settled
-    if (secondarySrcs.length > 0) {
+    const loadSecondaryPlaceholders = () => {
+      if (disposed || secondaryStarted || secondarySrcs.length === 0) return;
+      secondaryStarted = true;
       Promise.allSettled(
         secondarySrcs.map(
           (photoSrc) =>
             new Promise<SecondaryPatch | null>((resolve) => {
               const pImg = new Image();
               pImg.crossOrigin = "anonymous";
+              pImg.decoding = "async";
+              pImg.loading = "lazy";
               pImg.onload = () => resolve(extractSquarePatch(pImg));
               pImg.onerror = () => resolve(null);
               pImg.src = photoSrc;
@@ -584,7 +574,47 @@ export default function PixelPortraitCanvas({
           }
         }
       });
-    }
+    };
+
+    const scheduleSecondaryLoad = () => {
+      if (disposed || secondaryStarted || secondarySrcs.length === 0) return;
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === "function") {
+        idleHandle = win.requestIdleCallback(loadSecondaryPlaceholders, { timeout: 600 });
+      } else {
+        fallbackTimeout = window.setTimeout(loadSecondaryPlaceholders, 150);
+      }
+    };
+
+    let notifiedReady = false;
+    const notifyReady = () => {
+      if (notifiedReady || disposed) return;
+      notifiedReady = true;
+      onReadyRef.current?.();
+    };
+
+    const mainImg = new Image();
+    mainImg.crossOrigin = "anonymous";
+    mainImg.decoding = "async";
+    mainImg.onload = () => {
+      if (disposed) return;
+      loadedImg = mainImg;
+      buildPortraitSamples();
+      notifyReady();
+      scheduleSecondaryLoad();
+      if (revealedRef.current) {
+        hasEnteredRef.current = true;
+        animStartTime = performance.now() / 1000;
+      }
+      ensureRunning();
+    };
+    mainImg.onerror = () => {
+      notifyReady();
+    };
+    mainImg.src = src;
 
     const resizeObserver = new ResizeObserver(() => {
       buildPortraitSamples();
@@ -615,6 +645,11 @@ export default function PixelPortraitCanvas({
     return () => {
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandle !== null && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (fallbackTimeout !== null) window.clearTimeout(fallbackTimeout);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener("scroll", updateScroll);

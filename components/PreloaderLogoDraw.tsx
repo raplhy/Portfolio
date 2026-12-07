@@ -8,11 +8,6 @@ interface PreloaderLogoDrawProps {
   className?: string;
 }
 
-/**
- * Exact filled vector silhouette from `/assets/logo.svg`, revealed sequentially
- * from letter R through letter H over 3.0s via per-glyph directional SVG masks
- * so beveled edges stay razor-sharp without hollow stroke artifacts.
- */
 export default function PreloaderLogoDraw({
   reducedMotion = false,
   className,
@@ -31,7 +26,6 @@ export default function PreloaderLogoDraw({
     >
       {!reducedMotion && (
         <defs>
-          {/* Mask for letter R: vertical stem -> upper bowl -> diagonal leg (0.00s - 1.62s) */}
           <mask id={maskRId} maskUnits="userSpaceOnUse">
             <path
               d="M 62 -70 L 62 465"
@@ -65,7 +59,6 @@ export default function PreloaderLogoDraw({
             />
           </mask>
 
-          {/* Mask for letter H: left stem -> crossbar -> right stem (1.52s - 3.00s) */}
           <mask id={maskHId} maskUnits="userSpaceOnUse">
             <path
               d="M 200 -70 L 200 496"

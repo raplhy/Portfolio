@@ -1,10 +1,5 @@
 import type { PillNavItem } from "@/components/PillNav";
 
-/**
- * Navigation entries displayed in the global floating PillNav bar.
- * Note: "About" scrolls smoothly to the homepage `#about` section (`/#about`);
- * "Story" is intentionally omitted from the top navbar while in preparation.
- */
 export const PILL_NAV_ITEMS: PillNavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/#about" },
@@ -14,18 +9,14 @@ export const PILL_NAV_ITEMS: PillNavItem[] = [
 ];
 
 export const HERO_SECTION_ID = "top";
-const HERO_NAVBAR_YIELD_RATIO = 0.42; // Yield Hero Navbar cleanly around ~58% scrolled
-const HERO_PILLNAV_ENTER_RATIO = 0.25; // Reveal PillNav past 75% of Hero height
+const HERO_NAVBAR_YIELD_RATIO = 0.42;
+const HERO_PILLNAV_ENTER_RATIO = 0.25;
 
 export interface HeroNavTransitionState {
   navbarShouldYield: boolean;
   pillNavShouldShow: boolean;
 }
 
-/**
- * Evaluates how far `#top` (Hero) has scrolled past the viewport top edge so
- * `Navbar` gracefully yields before `PillNav` enters right past 75% Hero height.
- */
 export function getHeroNavTransitionState(): HeroNavTransitionState {
   if (typeof window === "undefined") {
     return { navbarShouldYield: false, pillNavShouldShow: false };
@@ -52,10 +43,6 @@ export function getHeroNavTransitionState(): HeroNavTransitionState {
 
 const OBSERVER_THRESHOLDS = [0, 0.1, 0.2, 0.25, 0.35, 0.42, 0.55, 0.75, 1];
 
-/**
- * Subscribes to Hero intersection and scroll progress changes, invoking
- * `onChange` only when discrete visibility states flip.
- */
 export function subscribeHeroNavTransition(
   onChange: (state: HeroNavTransitionState) => void
 ): () => void {
@@ -118,10 +105,6 @@ const HOME_SECTION_ORDER: { id: string; href: string }[] = [
   { id: "top", href: "/" },
 ];
 
-/**
- * Determines which PillNav href corresponds to the section currently occupying
- * the primary reading focal band of `/` (using viewport upper-middle trigger).
- */
 export function getActiveHomeSectionHref(): string {
   if (typeof window === "undefined") return "/";
   const focalY = Math.min(340, window.innerHeight * 0.42);
@@ -138,10 +121,6 @@ export function getActiveHomeSectionHref(): string {
   return "/";
 }
 
-/**
- * Subscribes to homepage section focus changes so the PillNav active indicator
- * glides cleanly between Home, About, Skills, Projects, and Contact while scrolling.
- */
 export function subscribeHomeActiveHref(
   onHrefChange: (href: string) => void
 ): () => void {

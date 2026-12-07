@@ -31,10 +31,6 @@ type RouterLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
   href?: string;
 };
 
-/**
- * Adapter around Next.js `<Link>` so `<PillNav>` navigates client-side
- * without full page reloads across `/` and `/about` or `/story`.
- */
 const PillNavRouterLink = forwardRef<HTMLAnchorElement, RouterLinkProps>(
   function PillNavRouterLink({ href = "/", onClick, ...rest }, ref) {
     const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {

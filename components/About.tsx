@@ -7,12 +7,6 @@ import { markInternalRouteNavigation } from "@/lib/preloader-state";
 import Reveal from "./Reveal";
 import { cn } from "@/lib/utils";
 
-/**
- * Editorial About section matching the minimalist reference layout over the
- * shared starry canvas: prominent centered `Explore My Story` CTA pill near the
- * upper-center followed by the monumental `ABOUT ME` display wordmark with an
- * ambient light-to-dark tonal wave and responsive pointer-tracking illumination.
- */
 export default function About() {
   const [isNavigating, setIsNavigating] = useState(false);
   const [wordmarkHovered, setWordmarkHovered] = useState(false);
@@ -95,7 +89,6 @@ export default function About() {
       aria-label="About"
       className="relative w-full min-h-[82dvh] sm:min-h-[88dvh] flex flex-col justify-between bg-transparent text-[#F5F5F5] px-5 sm:px-8 lg:px-10 pt-28 sm:pt-36 pb-10 sm:pb-12 overflow-x-clip"
     >
-      {/* Top breathing space + prominent Explore My Story pill CTA */}
       <Reveal
         delay={0.05}
         className="relative z-10 w-full flex-1 flex items-center justify-center pb-14 sm:pb-20"
@@ -125,7 +118,6 @@ export default function About() {
         </Link>
       </Reveal>
 
-      {/* Bottom monumental ABOUT ME wordmark with light-to-dark sweep & interactive spotlight */}
       <Reveal delay={0.14} className="relative z-10 w-full max-w-[1380px] mx-auto">
         <div
           ref={wordmarkRef}
@@ -138,7 +130,6 @@ export default function About() {
           )}
         >
           <h2 className="relative inline-block font-display font-bold uppercase tracking-[-0.03em] leading-[0.88] text-[clamp(3.25rem,15.4vw,13.75rem)] whitespace-nowrap text-center">
-            {/* Layer 1: Architectural contour outline ensuring letterforms remain visible across dark troughs */}
             <span
               className="block transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{
@@ -151,7 +142,6 @@ export default function About() {
               ABOUT ME
             </span>
 
-            {/* Layer 2: Ambient light-to-dark metallic tonal sweep */}
             <span
               aria-hidden="true"
               className="about-tonal-sweep pointer-events-none absolute inset-0 block bg-clip-text text-transparent transition-opacity duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
@@ -163,7 +153,6 @@ export default function About() {
               ABOUT ME
             </span>
 
-            {/* Layer 3: Refined pointer-following hover illumination */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 block bg-clip-text text-transparent transition-opacity duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"

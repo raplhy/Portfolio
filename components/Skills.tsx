@@ -93,7 +93,6 @@ export default function Skills() {
         </Reveal>
       </div>
 
-      {/* Seamless fade from shared starfield into lower dark sections */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"

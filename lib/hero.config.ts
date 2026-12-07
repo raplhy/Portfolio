@@ -49,26 +49,12 @@ const SIGNATURE_DOTS = [
 ] as const;
 
 export const SECONDARY_MOSAIC_PHOTOS = [
-  "/passage/passage-1.jpg",
-  "/passage/passage-2.jpg",
-  "/passage/passage-3.jpg",
-  "/passage/passage-4.jpg",
-  "/passage/passage-5.jpg",
-  "/passage/passage-6.jpg",
-  "/passage/passage-7.jpg",
-  "/passage/passage-8.jpg",
-  "/passage/passage-9.jpg",
-  "/passage/passage-10.jpg",
-  "/passage/passage-11.jpg",
-  "/passage/passage-12.jpg",
-  "/passage/passage-13.jpg",
-  "/passage/passage-14.jpg",
-  "/passage/passage-15.jpg",
-  "/passage/passage-16.jpg",
-  "/passage/passage-17.jpg",
-  "/passage/passage-18.jpg",
-  "/passage/passage-19.jpg",
-  "/passage/passage-20.jpg",
+  "/placeholders/mosaic-1.svg",
+  "/placeholders/mosaic-2.svg",
+  "/placeholders/mosaic-3.svg",
+  "/placeholders/mosaic-4.svg",
+  "/placeholders/mosaic-5.svg",
+  "/placeholders/mosaic-6.svg",
 ] as const;
 
 export const HERO_CONFIG: HeroConfig = {

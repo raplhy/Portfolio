@@ -9,8 +9,6 @@ import React, {
 } from "react";
 import { cn } from "@/lib/utils";
 
-// --- Types & Interfaces ---
-
 export type ScrollMaskVariant =
   | "iris"
   | "wipe"
@@ -20,59 +18,32 @@ export type ScrollMaskVariant =
   | "type";
 
 export interface ScrollMaskProps {
-  /** Which mask geometry drives the reveal: 'iris' | 'wipe' | 'curtain' | 'slats' | 'grid' | 'type' */
   variant?: ScrollMaskVariant;
-  /** Image revealed through the mask */
   src?: string;
-  /** Alternative text for the image */
   alt?: string;
-  /** Word carved out of the frame in the 'type' variant */
   word?: string;
-  /** Scroll runway beyond the pinned viewport, in viewport heights (default: 1.3) */
   scrollLength?: number;
-  /** Fraction of runway after which reveal has fully opened (default: 0.75) */
   settle?: number;
-  /** Follow damping applied to scroll position. 0 snaps instantly (default: 0.12) */
   smooth?: number;
-  /** Edge softness of mask, as a percentage of the frame (default: 14) */
   feather?: number;
-  /** Delay spread across pieces in slats/grid. 0 fires them together (default: 0.55) */
   stagger?: number;
-  /** Strip count for slats, column count for grid (default: 9) */
   columns?: number;
-  /** Horizontal anchor of reveal, as a percentage (default: 50) */
   originX?: number;
-  /** Vertical anchor of reveal, as a percentage (default: 50) */
   originY?: number;
-  /** Sweep direction of the wipe variant, in degrees (default: 108) */
   angle?: number;
-  /** Scale the image starts at before settling back to 1 (default: 1.08) */
   zoom?: number;
-  /** How the image fills the frame: 'cover' | 'contain' (default: 'cover') */
   fit?: "cover" | "contain";
-  /** Corner radius of the frame in pixels (default: 16) */
   radius?: number;
-  /** Scrim overlay opacity over the image (default: 0.4) */
   overlay?: number;
-  /** Colour behind the frame (default: '#000000') */
   background?: string;
-  /** Fade children in as reveal completes (default: true) */
   revealContent?: boolean;
-  /** Hold reveal steady instead of damping toward it (default: false) */
   calm?: boolean;
-  /** Intro text or title displayed in large font centered before scrolling (default: 'Scroll to Explore') */
   introTitle?: React.ReactNode;
-  /** Optional secondary subtitle or hint below intro title */
   introSubtitle?: React.ReactNode;
-  /** Whether to show the intro overlay (default: true) */
   showIntro?: boolean;
-  /** Content layered inside the frame that is revealed upon scrolling */
   children?: React.ReactNode;
-  /** Optional extra classes for the outer section */
   className?: string;
 }
-
-// --- Math & Physics Helpers ---
 
 function clamp(val: number, min: number, max: number): number {
   return val < min ? min : val > max ? max : val;
@@ -138,11 +109,9 @@ interface Piece {
   lift: number;
 }
 
-// --- Component ---
-
 export default function ScrollMask({
   variant = "iris",
-  src = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=2000&auto=format&fit=crop",
+  src = "/placeholders/scroll-mask-backdrop.svg",
   alt = "",
   word = "SCROLL",
   scrollLength = 1.3,
@@ -201,7 +170,6 @@ export default function ScrollMask({
       ? `linear-gradient(rgba(0,0,0,${safeOverlay}), rgba(0,0,0,${safeOverlay})), `
       : "";
 
-  // SVG text mask for the 'type' variant
   const typeSvgMask = useMemo(() => {
     const text = (word || "SCROLL").trim() || "SCROLL";
     const width = Math.max(260, 200 * text.length * 0.6 + 48);
@@ -218,7 +186,6 @@ export default function ScrollMask({
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }, [word]);
 
-  // Slices generation for 'slats' and 'grid'
   const pieces = useMemo<Piece[]>(() => {
     if (!isSlices || !frameSize.w || !frameSize.h) return [];
     const cols = clamp(Math.round(columns), 2, 26);
@@ -256,7 +223,6 @@ export default function ScrollMask({
     return list;
   }, [isSlices, variant, frameSize, columns, safeOriginX, safeOriginY]);
 
-  // Image metrics for tile sizing in slices
   const imageMetrics = useMemo(() => {
     if (!frameSize.w || !frameSize.h) return null;
     const iw = imageSize.w || frameSize.w;
@@ -274,19 +240,16 @@ export default function ScrollMask({
     };
   }, [frameSize, imageSize, fit]);
 
-  // Apply frame updates based on scroll progress
   const applyScrollProgress = useCallback(
     (rawProgress: number) => {
       const p = smoothstep(clamp(rawProgress / safeSettle, 0, 1));
       let baseScale = 1;
 
-      // 1. Mask styles for non-sliced variants
       if (!isSlices && maskRef.current) {
         let maskLayer = EMPTY_MASK;
         const el = maskRef.current;
 
         if (p >= 0.99) {
-          // Fully opened: clear mask properties for maximum clarity & performance
           el.style.removeProperty("-webkit-mask-image");
           el.style.removeProperty("mask-image");
           el.style.removeProperty("-webkit-mask-size");
@@ -323,7 +286,6 @@ export default function ScrollMask({
             }
             maskLayer = formatLayers(layers);
           } else {
-            // 'iris'
             const stops = generateGradientStops(p, safeFeather);
             maskLayer = stops
               ? formatLayers([
@@ -350,13 +312,11 @@ export default function ScrollMask({
         }
       }
 
-      // 2. Image zoom effect
       if (imgRef.current) {
         const zoomScale = (1 + (zoom - 1) * (1 - p)) / baseScale;
         imgRef.current.style.transform = `scale(${zoomScale.toFixed(4)})`;
       }
 
-      // 3. Slices (slats / grid)
       if (isSlices) {
         const pieceEls = pieceRefs.current;
         for (let i = 0; i < pieces.length; i += 1) {
@@ -375,7 +335,6 @@ export default function ScrollMask({
         }
       }
 
-      // 4. Centered intro text ("Scroll to Explore") - disappears smoothly as user scrolls
       if (introRef.current) {
         const introFade = clamp(1 - rawProgress / 0.18, 0, 1);
         const introSmooth = smoothstep(introFade);
@@ -384,7 +343,6 @@ export default function ScrollMask({
         introRef.current.style.pointerEvents = introSmooth > 0.05 ? "auto" : "none";
       }
 
-      // 5. Revealed placeholder section (`children`) - emerges immediately as mask expands
       if (contentRef.current) {
         const contentFade = revealContent ? smoothstep(remap(rawProgress, 0.04, 0.65)) : 1;
         contentRef.current.style.opacity = contentFade.toFixed(3);
@@ -407,7 +365,6 @@ export default function ScrollMask({
     ]
   );
 
-  // Compute scroll ratio (0 -> 1)
   const getScrollProgress = useCallback(() => {
     const section = sectionRef.current;
     if (!section) return 0;
@@ -418,7 +375,6 @@ export default function ScrollMask({
     return maxScroll <= 0 ? 0 : clamp(-rect.top / maxScroll, 0, 1);
   }, []);
 
-  // Set up animation loop & listeners
   useEffect(() => {
     const section = sectionRef.current;
     const frame = frameRef.current;
@@ -491,11 +447,11 @@ export default function ScrollMask({
     };
   }, [calm, getScrollProgress, applyScrollProgress, smooth]);
 
-  // Preload image for natural dimensions
   useEffect(() => {
-    if (!src) return;
+    if (!src || !isSlices) return;
     let active = true;
     const img = new Image();
+    img.decoding = "async";
     img.onload = () => {
       if (active) {
         setImageSize({ w: img.naturalWidth, h: img.naturalHeight });
@@ -505,7 +461,7 @@ export default function ScrollMask({
     return () => {
       active = false;
     };
-  }, [src]);
+  }, [src, isSlices]);
 
   const maskBaseStyle: React.CSSProperties = isSlices
     ? {}
@@ -530,12 +486,14 @@ export default function ScrollMask({
       <div className="sticky top-0 flex h-screen w-full items-center justify-center p-3 sm:p-6 lg:p-8 overflow-hidden">
         <div
           ref={frameRef}
-          className="relative h-full w-full overflow-hidden border border-white/10 shadow-2xl bg-black"
+          className={cn(
+            "relative h-full w-full overflow-hidden border border-white/10 shadow-2xl",
+            background === "transparent" ? "bg-transparent" : "bg-black"
+          )}
           style={{
             borderRadius: `${radius}px`,
           }}
         >
-          {/* Mask / Visual Layer */}
           {isSlices ? (
             <div className="absolute inset-0">
               {pieces.map((piece, i) => (
@@ -592,6 +550,8 @@ export default function ScrollMask({
                   ref={imgRef}
                   src={src}
                   alt={alt}
+                  loading="lazy"
+                  decoding="async"
                   draggable={false}
                   className="absolute inset-0 h-full w-full select-none will-change-transform"
                   style={{ objectFit: fit }}
@@ -617,7 +577,6 @@ export default function ScrollMask({
             </div>
           )}
 
-          {/* Centered Intro Title ("Scroll to Explore") - Visible initially on top, fades on scroll */}
           {showIntro && introTitle && (
             <div
               ref={introRef}
@@ -637,7 +596,6 @@ export default function ScrollMask({
                 </p>
               )}
 
-              {/* Animated Scroll Down Indicator */}
               <div className="mt-8 flex flex-col items-center gap-2.5 opacity-80">
                 <span className="text-[10px] uppercase font-mono tracking-[0.32em] text-neutral-400">
                   Scroll

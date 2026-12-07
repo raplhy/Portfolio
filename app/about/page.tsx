@@ -10,11 +10,12 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <div className="w-full bg-black text-white min-h-screen">
+    <div className="w-full bg-transparent text-white min-h-screen">
       <ScrollMask
         variant="iris"
         introTitle="Scroll to Explore"
         introSubtitle="About Muhammad Abhiraffa Hamizan"
+        background="transparent"
         scrollLength={1.3}
         settle={0.72}
         smooth={0.12}

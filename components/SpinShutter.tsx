@@ -956,7 +956,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
 
         resizeRenderer();
 
-        // Update Camera Rig
         (() => {
           const captionHeight = p.captions ? 76 : 0;
           const rigKey = [
@@ -1091,7 +1090,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           needsNextFrame = true;
         }
 
-        // Draw next pending image
         const centerItem = wrapIndex(getNearestSlot(theta));
         let didDraw = false;
         for (let i = 0; i < imageLoaders.length && !didDraw; i++) {
@@ -1107,7 +1105,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
         }
         if (didDraw) needsNextFrame = true;
 
-        // Image fade in
         let allImagesDrawn = true;
         for (let i = 0; i < imageLoaders.length; i++) {
           const entry = imageLoaders[i];
@@ -1122,7 +1119,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           fadeArray[i] = entry.shown ? entry.fade : 0;
         }
 
-        // Intro animation
         if (introState === "waiting") {
           if (!waitStartTime) waitStartTime = nowSec;
           needsNextFrame = true;
@@ -1164,7 +1160,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
           introAlphaActive = 0;
         }
 
-        // Continuous spin calculation
         const targetRpm = ((p.speed ?? 1.2) * TAU) / 60;
         const isHoverHalted =
           Boolean(p.pauseOnHover) && (isHovered || isHoverResumeDelayed);
@@ -1440,7 +1435,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
         material.uniforms.uView.value.set(width, height);
         material.uniforms.uDpr.value = dprVal;
 
-        // Caption update
         const isMovingFast =
           Math.abs(thetaVelocity) > 1.4 ||
           Boolean(dragInfo?.moved);
@@ -1484,7 +1478,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
         }
       }
 
-      // Handlers
       const onPointerMove = (e: PointerEvent) => {
         const p = propsRef.current;
         if (e.pointerType !== "touch" && !dragInfo) {
@@ -1528,7 +1521,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
             try {
               canvasWrap.setPointerCapture(e.pointerId);
             } catch {
-              // Ignore pointer capture errors
             }
           }
 
@@ -1580,7 +1572,6 @@ const SpinShutter = forwardRef<SpinShutterHandle, SpinShutterProps>(
             canvasWrap.releasePointerCapture(e.pointerId);
           }
         } catch {
-          // Ignore release errors
         }
 
         if (currentDrag.moved) {

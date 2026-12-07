@@ -3,7 +3,7 @@ export const profile = {
   location: "Karangploso, Kabupaten Malang, East Java, Indonesia",
   email: "raplhy02@gmail.com",
   linkedin: "https://www.linkedin.com/in/muhammad-abhiraffa-hamizan-b1a097438/",
-  github: "https://github.com/raffahamizan02",
+  github: "https://github.com/raplhy",
   instagram: "https://www.instagram.com/raff_hamiz",
   discord: "https://discord.com/users/rraplhybbums_96320",
 };

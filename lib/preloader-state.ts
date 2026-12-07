@@ -6,6 +6,21 @@ const SCROLL_TARGET_KEY = "portfolio:scroll-target";
 let runtimeIntroCompleted = false;
 let navigationChecked = false;
 let isHardReload = false;
+let initialShaderReady = false;
+
+export const MAX_PRELOADER_FALLBACK_MS = 2000;
+
+export function markInitialShaderReady(): void {
+  if (initialShaderReady) return;
+  initialShaderReady = true;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("portfolio:shader-ready"));
+  }
+}
+
+export function isInitialShaderReady(): boolean {
+  return initialShaderReady;
+}
 
 export const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -27,24 +42,15 @@ function detectHardReloadOnce(): boolean {
   return isHardReload;
 }
 
-/**
- * Records that the initial preloader finished in this browser runtime/session.
- */
 export function markPreloaderCompleted(): void {
   runtimeIntroCompleted = true;
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(SKIP_KEY, "1");
   } catch {
-    // Ignore storage errors in restricted contexts
   }
 }
 
-/**
- * Records an internal navigation action so returning to `/` bypasses the
- * loading screen even if a missing/404 page triggered a document navigation,
- * and optionally queues an immediate anchor scroll snap on arrival.
- */
 export function markInternalRouteNavigation(scrollTargetId?: string): void {
   runtimeIntroCompleted = true;
   if (typeof window === "undefined") return;
@@ -56,15 +62,9 @@ export function markInternalRouteNavigation(scrollTargetId?: string): void {
       window.sessionStorage.removeItem(SCROLL_TARGET_KEY);
     }
   } catch {
-    // Ignore storage errors in restricted contexts
   }
 }
 
-/**
- * Returns whether the loading screen on `/` should be skipped cleanly.
- * Plays on a fresh initial visit or hard browser reload at `#top`, and skips on
- * internal navigation, reduced-motion, pre-scrolled positions, or deep hashes.
- */
 export function shouldSkipHeroPreloader(): boolean {
   if (typeof window === "undefined") return false;
   if (runtimeIntroCompleted) return true;
@@ -94,11 +94,6 @@ export function shouldSkipHeroPreloader(): boolean {
   }
 }
 
-/**
- * Synchronously snaps directly to any queued section target or deep URL hash
- * (such as `#about` when returning from `/story`) before first paint so the top
- * of the homepage never flashes.
- */
 export function applyPendingRouteScrollSnap(): string | null {
   if (typeof window === "undefined") return null;
 

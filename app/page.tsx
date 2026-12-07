@@ -5,6 +5,7 @@ import About from "@/components/About";
 import Skills from "@/components/Skills";
 import ProjectGallery from "@/components/ProjectGallery";
 import Contact from "@/components/Contact";
+import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
@@ -19,6 +20,7 @@ export default function Home() {
         <ProjectGallery />
         <Contact />
       </main>
+      <Footer />
     </div>
   );
 }

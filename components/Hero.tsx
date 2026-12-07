@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { HERO_CONFIG } from "@/lib/hero.config";
 import {
   applyPendingRouteScrollSnap,
+  isInitialShaderReady,
   markPreloaderCompleted,
+  MAX_PRELOADER_FALLBACK_MS,
   shouldSkipHeroPreloader,
   useIsomorphicLayoutEffect,
 } from "@/lib/preloader-state";
@@ -14,18 +16,27 @@ import PreloaderLogoDraw from "./PreloaderLogoDraw";
 import SignatureOverlay from "./SignatureOverlay";
 import { cn } from "@/lib/utils";
 
-type IntroStage = "draw" | "hold" | "handoff" | "settled";
+type IntroStage = "loading" | "handoff" | "settled";
+
+const HANDOFF_MS = 380;
 
 export default function Hero() {
-  const [stage, setStage] = useState<IntroStage>("draw");
+  const [stage, setStage] = useState<IntroStage>("loading");
   const [preloaderMounted, setPreloaderMounted] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const signatureWrapRef = useRef<HTMLDivElement | null>(null);
   const bottomBandRef = useRef<HTMLDivElement | null>(null);
+  const portraitReadyRef = useRef(false);
+  const dismissRef = useRef<(() => void) | null>(null);
 
   const isRevealed = stage === "handoff" || stage === "settled";
   const isHandoff = stage === "handoff";
+
+  const handlePortraitReady = useCallback(() => {
+    portraitReadyRef.current = true;
+    dismissRef.current?.();
+  }, []);
 
   useIsomorphicLayoutEffect(() => {
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -42,26 +53,75 @@ export default function Hero() {
       return;
     }
 
-    const holdTimer = window.setTimeout(() => {
-      setStage("hold");
-    }, 3000);
+    let shaderReady = isInitialShaderReady();
+    let fontsReady = !("fonts" in document);
+    let dismissed = false;
+    let settleTimer = 0;
 
-    const handoffTimer = window.setTimeout(() => {
+    const finishDismiss = (immediate: boolean) => {
+      if (dismissed) return;
+      dismissed = true;
       markPreloaderCompleted();
-      setStage("handoff");
       window.dispatchEvent(new CustomEvent("portfolio:hero-revealed"));
-    }, 3420);
 
-    const settledTimer = window.setTimeout(() => {
-      markPreloaderCompleted();
+      if (immediate || prefersReduced) {
+        setStage("settled");
+        setPreloaderMounted(false);
+        return;
+      }
+
+      setStage("handoff");
+      settleTimer = window.setTimeout(() => {
+        setStage("settled");
+        setPreloaderMounted(false);
+      }, HANDOFF_MS);
+    };
+
+    const tryDismiss = () => {
+      if (shaderReady && portraitReadyRef.current && fontsReady) {
+        finishDismiss(false);
+      }
+    };
+
+    dismissRef.current = tryDismiss;
+
+    const onShaderReady = () => {
+      shaderReady = true;
+      tryDismiss();
+    };
+    window.addEventListener("portfolio:shader-ready", onShaderReady);
+
+    if ("fonts" in document && document.fonts?.ready) {
+      document.fonts.ready.then(
+        () => {
+          fontsReady = true;
+          tryDismiss();
+        },
+        () => {
+          fontsReady = true;
+          tryDismiss();
+        }
+      );
+    }
+
+    const softFallback = window.setTimeout(() => {
+      finishDismiss(false);
+    }, Math.max(0, MAX_PRELOADER_FALLBACK_MS - HANDOFF_MS));
+
+    const hardFallback = window.setTimeout(() => {
+      finishDismiss(true);
       setStage("settled");
       setPreloaderMounted(false);
-    }, 4220);
+    }, MAX_PRELOADER_FALLBACK_MS);
+
+    tryDismiss();
 
     return () => {
-      window.clearTimeout(holdTimer);
-      window.clearTimeout(handoffTimer);
-      window.clearTimeout(settledTimer);
+      dismissRef.current = null;
+      window.removeEventListener("portfolio:shader-ready", onShaderReady);
+      window.clearTimeout(softFallback);
+      window.clearTimeout(hardFallback);
+      if (settleTimer) window.clearTimeout(settleTimer);
     };
   }, []);
 
@@ -140,7 +200,6 @@ export default function Hero() {
       aria-label="Hero"
       className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-transparent text-[#F2F2F2]"
     >
-      {/* Layer 10: Handwritten Signature (10-15% opacity behind portrait & bio) */}
       <div
         ref={signatureWrapRef}
         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-3 sm:px-8 select-none"
@@ -155,15 +214,14 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Layer 20: Sharp Photo-Mosaic Formal Portrait Centerpiece */}
       <PixelPortraitCanvas
         src={HERO_CONFIG.portraitImageSrc}
         secondarySrcs={HERO_CONFIG.secondaryPhotos}
         revealed={isRevealed}
+        onReady={handlePortraitReady}
         className="pointer-events-none absolute inset-0 z-20 h-full w-full"
       />
 
-      {/* Layer 30: Foreground Editorial Bio, CTA Pill, and Display Name */}
       <div
         ref={bottomBandRef}
         className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-5 sm:px-8 lg:px-10 pb-4 sm:pb-4 lg:pb-5"
@@ -209,21 +267,19 @@ export default function Hero() {
         </h1>
       </div>
 
-      {/* Layer 40: Progressive 3s R->H Preloader Draw & Overlapping Handoff */}
       {preloaderMounted && (
         <div
           aria-hidden="true"
           className={cn(
-            "absolute inset-0 z-40 flex items-center justify-center pointer-events-none transition-colors duration-[780ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "absolute inset-0 z-40 flex items-center justify-center pointer-events-none transition-colors duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isHandoff ? "bg-transparent" : "bg-[#0A0A0A]"
           )}
         >
           <div
             className={cn(
-              "transition-all duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              stage === "hold" && "scale-[1.02]",
+              "transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               isHandoff
-                ? "opacity-0 scale-[0.9] translate-y-2 blur-[3px]"
+                ? "opacity-0 scale-[0.92] translate-y-1.5 blur-[2px]"
                 : "opacity-100 scale-100 translate-y-0"
             )}
           >
